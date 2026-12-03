@@ -1,5 +1,6 @@
 """Pantalla de Login. Solo dibuja la ventana; la logica esta en Funciones/usuarios.py"""
 import tkinter as tk
+import customtkinter as ctk
 
 import mysql.connector
 
@@ -8,31 +9,37 @@ from Funciones import usuarios
 
 class Login(tk.Frame):
     def __init__(self, padre, controlador):
-        super().__init__(padre, bg="white")
+        super().__init__(padre, bg="#FAF8F5")
         self.controlador = controlador
         self.segundos_restantes = 0
 
-        caja = tk.Frame(self, bg="white")
+        caja = ctk.CTkFrame(self, fg_color= "#AFEC83", corner_radius=10, border_width=4, border_color="#95C093" )
         caja.place(relx=0.5, rely=0.45, anchor="center")
 
-        tk.Label(caja, text="Albergue Solidario", bg="white",
-                 font=("Courier New", 16, "bold")).pack(pady=(0, 25))
+        tk.Label(caja, text="Albergue Solidario", bg="#AFEC83",
+                 font=("Courier New", 16, "bold")).pack(pady=(25, 25))
 
-        tk.Label(caja, text="Usuario", bg="white", anchor="w").pack(fill="x")
-        self.entry_usuario = tk.Entry(caja, width=38, relief="solid", bd=1)
-        self.entry_usuario.pack(pady=(2, 12), ipady=4)
+        tk.Label(caja, text="Usuario", bg="#AFEC83", anchor="w").pack(fill="x", padx= 25)
+        self.entry_usuario = ctk.CTkEntry(caja, width=264, height=25,
+                                          corner_radius=12,
+                                          fg_color="#EBFEDD", text_color="Black",
+                                          border_width=1.5,
+                                          border_color="#1A4E5F")
+        self.entry_usuario.pack(pady=(2, 12), ipady=4, padx=20)
 
-        tk.Label(caja, text="Contraseña", bg="white", anchor="w").pack(fill="x")
-        self.entry_password = tk.Entry(caja, width=38, relief="solid", bd=1, show="*")
+        ctk.CTkLabel(caja, text="Contraseña", bg_color="#AFEC83", anchor="w", text_color="Black").pack(fill="x", padx=25)
+        self.entry_password = ctk.CTkEntry(caja, width=264, height=25,
+                                           fg_color="#EBFEDD", text_color="Black",
+                                           corner_radius=12, show="*")
         self.entry_password.pack(pady=(2, 18), ipady=4)
 
-        self.boton = tk.Button(caja, text="Ingresar", width=14, relief="solid", bd=1,
-                               bg="white", activebackground="#eeeeee", command=self.ingresar)
+        self.boton = ctk.CTkButton(caja, text="Ingresar", width=100, height=35, fg_color= "#47970E", text_color= "#FAF8F5",
+                                command=self.ingresar)
         self.boton.pack()
 
-        self.lbl_mensaje = tk.Label(caja, text="", bg="white", fg="black",
+        self.lbl_mensaje = tk.Label(caja, text="", bg="#AFEC83", fg="black",
                                     font=("Arial", 10, "bold"), wraplength=320, justify="center")
-        self.lbl_mensaje.pack(pady=(18, 0))
+        self.lbl_mensaje.pack(pady=(18, 10))
 
         # Enter en cualquier campo = Ingresar
         self.entry_usuario.bind("<Return>", self.ingresar)
