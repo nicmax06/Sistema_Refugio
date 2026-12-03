@@ -59,7 +59,15 @@ Puedes descargar el proyecto de dos maneras:
    ```bash
    pip install mysql-connector-python
    ```
-
+4. Instala la extensión customtkinter para las interfaces
+   ```bash
+   pip install customtkinter
+   ```
+5. Instala la extension matplotlib
+   ```bash
+   pip install matplotlib
+   ```
+   
 ### 3. Iniciar el servidor de base de datos en XAMPP
 
 1. Abre el programa **XAMPP Control Panel** desde el menú Inicio de Windows.
