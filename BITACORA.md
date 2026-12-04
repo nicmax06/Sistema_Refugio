@@ -133,3 +133,11 @@
 ### Pendiente
 - Adaptacion y pequeños cambios a la base de datos
 - Arreglar bug de estadisticas
+
+---
+
+## 4 de Diciembre de 2026 - Arreglos en el README, Bugfix y algunos cambios visuales
+- Se corrigio errores en el README agregando las librerias necesarias y errores de tipeo.
+- Se arreglo un error que deshabilitaba el bloqueo del sistema tras ingresar la contraseña de manera incorrecta.
+- Se hizo alguns mcabios de tipografia y se agregaron colores en los botones del sistema.
+- Se agregaron datos de ejemplo para poder ver las funcionalidades del sistema.
