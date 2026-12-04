@@ -59,7 +59,15 @@ Puedes descargar el proyecto de dos maneras:
    ```bash
    pip install mysql-connector-python
    ```
-
+4. Instala la extensión customtkinter para las interfaces
+   ```bash
+   pip install customtkinter
+   ```
+5. Instala la extension matplotlib
+   ```bash
+   pip install matplotlib
+   ```
+   
 ### 3. Iniciar el servidor de base de datos en XAMPP
 
 1. Abre el programa **XAMPP Control Panel** desde el menú Inicio de Windows.
@@ -73,7 +81,7 @@ Puedes descargar el proyecto de dos maneras:
    - Haz clic en el símbolo **`+`** junto a **MySQL Connections**.
    - En *Connection Name* escribe `Local XAMPP` (deja *Hostname* en `127.0.0.1`, *Port* en `3306` y *Username* en `root`) y haz clic en **OK**.
 3. Haz clic sobre la conexión **Local XAMPP** para entrar al entorno de base de datos.
-4. En el menú superior, selecciona **File > Open SQL Script...**, busca la carpeta del proyecto y abre el archivo `database.sql`.
+4. En el menú superior, selecciona **File > Open SQL Script...**, busca la carpeta del proyecto y abre el archivo `ddbb_Sistema_Refugio.sql`.
 5. Haz clic en el icono del **rayo amarillo** (**Execute**, ubicado encima del código) para crear la base de datos y todas sus tablas.
 6. En el panel izquierdo (**Schemas**), haz clic en el botón de actualizar (icono de dos flechas circulares) para comprobar que aparece la base de datos `albergue_solidario`.
 
