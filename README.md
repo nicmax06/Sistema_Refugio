@@ -44,7 +44,7 @@ Puedes descargar el proyecto de dos maneras:
   1. Si no tienes Git, descárgalo desde [git-scm.com](https://git-scm.com/) e instálalo dejando las opciones por defecto.
   2. Abre la terminal (CMD o PowerShell), ubícate en la carpeta donde guardarás el proyecto y ejecuta:
      ```bash
-     git clone https://github.com/salva541/Sistema_Refugio.git
+     git clone https://github.com/salva451/Sistema_Refugio.git
      ```
   3. Entra a la carpeta del proyecto:
      ```bash
@@ -94,8 +94,10 @@ Puedes descargar el proyecto de dos maneras:
        "user": "root",
        "password": "",
        "database": "albergue_solidario",
+       "port" : "3306"
    }
    ```
+   aclarar que el puerto debe coincidir con el puerto al que se conecta xampp, en caso de no coincidir debe cambiar el "port" por el puerto que indica xampp
 4. Guarda el archivo y ciérralo.
 
 ### 6. Crear el usuario administrador inicial
