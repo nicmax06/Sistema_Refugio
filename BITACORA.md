@@ -21,7 +21,7 @@
 
 ---
 
-## 13 de noviembre de 2026 — Cambios en la Base de Datos y el Archivo README *(Cesar Sumi / Pedro Efrain Rada / Ailin Cabaza)*
+## 13 de noviembre de 2026 — Cambios en la Base de Datos y el Archivo README
 
 ### Cambios en los nombres de la Base de Datos
 - **Unificación del nombre "Albergue" :** Se actualizaron las tablas y se corrigieron plurales en `database.sql` para que tengan coherencia en todo el proyecto:
@@ -41,7 +41,7 @@
 - **Ajustes y adaptación:** Se realizaron ajustes en los nombres de archivos y se adaptó la estructura inicial de la interfaz del refugio a los cambios de la base de datos.
 
 ### Actualización de Documentación
-- **`README.md` *(Ailin Cabaza)*:** Se subió y depuró el formato del archivo principal eliminando contenido duplicado e incluyendo la tabla con los nombres de los integrantes, sus usuarios de GitHub y los roles de cada uno en el grupo.
+- **`README.md`:** Se subió y depuró el formato del archivo principal eliminando contenido duplicado e incluyendo la tabla con los nombres de los integrantes, sus usuarios de GitHub y los roles de cada uno en el grupo.
 
 ---
 
@@ -67,11 +67,11 @@
 ## 15 de noviembre de 2026 — Prototipo: Integración de vista y función `beneficiarios.py` al menú principal base
 
 ### Módulo de Beneficiarios (Funciones y Vistas)
-- **Desarrollo y pruebas de `Beneficiarios` *(Cesar Sumi)*:** Se implementaron y probaron las funciones y vistas para ingresar, consultar y revisar registros de beneficiarios directamente en la base de datos.
-- **Adaptación visual *(Cesar Sumi)*:** Se actualizó la vista de `Beneficiarios` adaptándola al diseño de las ventanas principales (`Login` y `Panel`), dejando funcional el subprograma de registro y revisión.
+- **Desarrollo y pruebas de `Beneficiarios`* Se implementaron y probaron las funciones y vistas para ingresar, consultar y revisar registros de beneficiarios directamente en la base de datos.
+- **Adaptación visual:** Se actualizó la vista de `Beneficiarios` adaptándola al diseño de las ventanas principales (`Login` y `Panel`), dejando funcional el subprograma de registro y revisión.
 
 ### Conexión en `main.py` y menú principal
-- **Integración:** Se unió el código de la vista de beneficiarios realizado por Cesar Sumi con la interfaz principal desarrollada por Pedro Efrain Rada:
+- **Integración:** Se unió el código de la vista de beneficiarios con la interfaz principal desarrollada:
   * Se enlazó la pantalla de `Beneficiarios` con el menú de navegación en `Principal`.
   * Se actualizaron las importaciones en `main.py` (`Login`, `Principal`, `Beneficiarios`) y se registró la vista en el diccionario `MODULOS["Beneficiarios"] = Beneficiarios` para que el sistema pueda abrirlo y funcionar.
 
@@ -90,17 +90,17 @@
 
 ### Estructura y Documentación
 - **Carpeta `base_de_datos/` *(Claudio Yamil)*:** Se creó el directorio `base_de_datos` en el repositorio y se movió allí el archivo SQL principal para mantener separado el código fuente de los scripts de datos.
-- **Actualización de `README.md` *(Pedro Efrain Rada)*:** Se corrigió el nombre del proyecto y se añadió una guía de instalación detallada para facilitar la ejecución local.
+- **Actualización de `README.md`:** Se corrigió el nombre del proyecto y se añadió una guía de instalación detallada para facilitar la ejecución local.
 
 ---
 
 ## 20 de noviembre de 2026 — Módulo de Habitaciones y Camas, Ocupación, Conexión a BD y Validaciones
 
 ### Nuevas Funcionalidades e Integración
-- **Habitaciones, Camas y Ocupación *(Cesar Sumi)*:** Se creó y dejó completamente funcional el contenido del botón `Habitaciones y Camas` junto con el control de `Ocupación`.
-- **Integración de módulos y conexión a BD *(Cesar Sumi)*:** Se resolvió un error de integración entre los módulos para dejar operativos los botones de navegación hacia `Habitaciones y Camas` y `Ocupaciones`, verificando la conexión activa con la base de datos.
-- **Corrección de errores y validaciones *(Cesar Sumi)*:** Se corrigieron observaciones y errores de validación en los formularios (como las restricciones de longitud mínima de caracteres en nombres y apellidos) y se aplicaron mejoras generales en `Beneficiarios`.
-- **Documentación *(Pedro Efrain Rada)*:** Se hicieron ajustes adicionales en el `README.md` para mayor claridad.
+- **Habitaciones, Camas y Ocupación:** Se creó y dejó completamente funcional el contenido del botón `Habitaciones y Camas` junto con el control de `Ocupación`.
+- **Integración de módulos y conexión a BD:** Se resolvió un error de integración entre los módulos para dejar operativos los botones de navegación hacia `Habitaciones y Camas` y `Ocupaciones`, verificando la conexión activa con la base de datos.
+- **Corrección de errores y validaciones:** Se corrigieron observaciones y errores de validación en los formularios (como las restricciones de longitud mínima de caracteres en nombres y apellidos) y se aplicaron mejoras generales en `Beneficiarios`.
+- **Documentación:** Se hicieron ajustes adicionales en el `README.md` para mayor claridad.
 
 ---
 
@@ -114,10 +114,10 @@
 ## 25 de noviembre de 2026 — Mejora visual del menú principal y consolidación del programa preliminar
 
 ### Interfaz e Integración Final
-- **Mejora estética en el menú principal *(Ailin Cabaza)*:** Se actualizaron los estilos y la presentación visual del panel/menú principal para lograr un mejor aspecto en la interfaz de usuario.
-- **Fusión de cambios (`Merge branch 'cesar'`) *(Cesar Sumi)*:** Se integraron las últimas actualizaciones desarrolladas en la rama `cesar` hacia la rama principal.
-- **Programa preliminar funcional *(Cesar Sumi)*:** Se realizaron pruebas del sistema de refugios a través de distintas ramas verificando que los módulos conectados funcionen de manera estable.
-- **Soporte de base de datos *(Cesar Sumi)*:** Se incorporó un archivo temporal de prueba para agilizar la actualización y testeo de la base de datos.
+- **Mejora estética en el menú principal:** Se actualizaron los estilos y la presentación visual del panel/menú principal para lograr un mejor aspecto en la interfaz de usuario.
+- **Fusión de cambios (`Merge branch 'cesar'`):** Se integraron las últimas actualizaciones desarrolladas en la rama `cesar` hacia la rama principal.
+- **Programa preliminar funcional:** Se realizaron pruebas del sistema de refugios a través de distintas ramas verificando que los módulos conectados funcionen de manera estable.
+- **Soporte de base de datos:** Se incorporó un archivo temporal de prueba para agilizar la actualización y testeo de la base de datos.
 
 ---
 
@@ -137,7 +137,9 @@
 ---
 
 ## 4 de Diciembre de 2026 - Arreglos en el README, Bugfix y algunos cambios visuales
-- Se corrigio errores en el README agregando las librerias necesarias y errores de tipeo.
+- Se corrigio errores en el README y se agrego las librerias necesarias.
+- Se unieron la rama de yamil con la principal
 - Se arreglo un error que deshabilitaba el bloqueo del sistema tras ingresar la contraseña de manera incorrecta.
-- Se hizo alguns mcabios de tipografia y se agregaron colores en los botones del sistema.
+- Se hizo algunos cambios de tipografia y se agregaron colores en los botones del sistema.
 - Se agregaron datos de ejemplo para poder ver las funcionalidades del sistema.
+- Se arreglo el nombre de la base de datos.
