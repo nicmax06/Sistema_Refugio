@@ -49,16 +49,21 @@ class Inventario(tk.Frame):
         self.filtro_estado.set("Todos")
         self.filtro_estado.pack(side="left", padx=8)
         self.filtro_estado.bind("<<ComboboxSelected>>", lambda e: self.cargar_lotes())
+        tk.Label(filtros, text="Categoría", bg="white").pack(side="left", padx=(15, 0))
+        self.filtro_categoria = ttk.Combobox(filtros, values=("Todas",), state="readonly", width=18)
+        self.filtro_categoria.set("Todas")
+        self.filtro_categoria.pack(side="left", padx=8)
+        self.filtro_categoria.bind("<<ComboboxSelected>>", lambda e: self.cargar_lotes())
 
         marco_tabla, self.tabla_lotes = crear_tabla(t, [
-            ("alimento", "Alimento", 190), ("lote", "Lote", 110), ("cantidad", "Cantidad", 90),
-            ("unidad", "Unidad", 80), ("vence", "Vencimiento", 120),
-            ("dias", "Días restantes", 110), ("estado", "Estado", 210)], altura=14)
+            ("alimento", "Alimento", 170), ("categoria", "Categoría", 130), ("lote", "Lote", 130),
+            ("cantidad", "Cantidad", 80), ("unidad", "Unidad", 70), ("vence", "Vencimiento", 110),
+            ("dias", "Días restantes", 100), ("estado", "Estado", 190)], altura=14)
         marco_tabla.pack(fill="both", expand=True)
         self.tabla_lotes.tag_configure("alerta", font=("Arial", 10, "bold"))
 
     def cargar_lotes(self):
-        correcto, filas = inventarios.listar_lotes(self.busqueda.get(), self.filtro_estado.get())
+        correcto, filas = inventarios.listar_lotes(self.busqueda.get(), self.filtro_estado.get(), self.filtro_categoria.get())
         if not correcto:
             messagebox.showerror("Error", filas)
             return
@@ -67,7 +72,7 @@ class Inventario(tk.Frame):
             etiqueta = ("alerta",) if f["estado"] in inventarios.ESTADOS_RIESGO else ()
             self.tabla_lotes.insert(
                 "", tk.END, iid=str(f["id_inventario"]), tags=etiqueta,
-                values=(f["alimento"], f["lote"], f"{f['cantidad']:.2f}", f["unidad"],
+                values=(f["alimento"], f["categoria"], f["lote"], f"{f['cantidad']:.2f}", f["unidad"],
                         fecha_texto(f["fecha_vencimiento"], "Sin vencimiento"),
                         "" if f["dias"] is None else f["dias"], f["estado"]))
 
@@ -194,6 +199,15 @@ class Inventario(tk.Frame):
         else:
             messagebox.showerror("Error", resultado)
 
+    def cargar_categorias(self):
+        """Llena el desplegable con TODAS las categorias (mas la opcion 'Todas')."""
+        correcto, categorias = alimentos.listar_categorias()
+        if correcto:
+            self.filtro_categoria["values"] = ("Todas",) + tuple(categorias)
+            if self.filtro_categoria.get() not in self.filtro_categoria["values"]:
+                self.filtro_categoria.set("Todas")
+
     def al_mostrar(self):
+        self.cargar_categorias()
         self.cargar_lotes()
         self.cargar_catalogo()

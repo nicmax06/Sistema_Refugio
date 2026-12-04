@@ -1,12 +1,14 @@
 """Pantalla Ingreso de alimentos (menu: Donaciones). Un ingreso puede ser DONACION o COMPRA;
-en los dos casos los alimentos se suman al inventario."""
+en los dos casos los alimentos se suman al inventario como lotes nuevos (numero automatico).
+En una COMPRA el donante es el propio albergue y se puede anotar el costo de cada lote."""
 import tkinter as tk
+from datetime import date
+from decimal import Decimal
 from tkinter import messagebox, ttk
 
 from Funciones import alimentos, donaciones, donantes
 from Funciones.validaciones import fecha_a_texto, validar_cantidad, validar_fecha
 from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, formato_fecha, vaciar_tabla
-from datetime import date
 
 TIPOS = ("Donación", "Compra")
 
@@ -15,9 +17,11 @@ class Donaciones(tk.Frame):
     def __init__(self, padre, controlador):
         super().__init__(padre, bg="white")
         self.controlador = controlador
-        self.items = []             # productos agregados a la lista antes de registrar
-        self.mapa_alimentos = {}    # texto del combo -> datos del alimento
-        self.mapa_origenes = {}     # texto del combo -> id del donante/proveedor
+        self.items = []               # productos agregados a la lista antes de registrar
+        self.indice_editando = None   # posicion del producto que se esta editando (None = ninguno)
+        self.todos_alimentos = []     # catalogo completo de alimentos
+        self.mapa_alimentos = {}      # texto del combo -> alimento (solo los de la categoria elegida)
+        self.mapa_origenes = {}       # texto del combo -> id del donante
 
         marco = tk.Frame(self, bg="white", padx=30, pady=25)
         marco.pack(fill="both", expand=True)
@@ -32,6 +36,9 @@ class Donaciones(tk.Frame):
         self.crear_nuevo()
         self.crear_historial()
 
+    def es_compra(self):
+        return self.tipo.get() == "Compra"
+
     # ================= pestana 1: nuevo ingreso =================
     def crear_nuevo(self):
         t = self.tab_nuevo
@@ -44,81 +51,101 @@ class Donaciones(tk.Frame):
         self.tipo.grid(row=1, column=0, sticky="w", padx=(0, 20), pady=(2, 10))
         self.tipo.bind("<<ComboboxSelected>>", self.cambio_tipo)
 
-        self.lbl_origen = tk.Label(cabecera, text="Donante*", bg="white")
-        self.lbl_origen.grid(row=0, column=1, sticky="w")
+        tk.Label(cabecera, text="Donante*", bg="white").grid(row=0, column=1, sticky="w")
         fila_origen = tk.Frame(cabecera, bg="white")
         fila_origen.grid(row=1, column=1, sticky="w", padx=(0, 20), pady=(2, 10))
         self.origen = ttk.Combobox(fila_origen, state="readonly", width=30)
         self.origen.pack(side="left")
-        tk.Button(fila_origen, text="Nuevo...", command=self.nuevo_origen).pack(side="left", padx=6)
+        self.boton_nuevo = tk.Button(fila_origen, text="Nuevo...", command=self.nuevo_donante)
+        self.boton_nuevo.pack(side="left", padx=6)
 
         tk.Label(cabecera, text="Fecha*", bg="white").grid(row=0, column=2, sticky="w")
         self.fecha = formato_fecha(tk.Entry(cabecera, width=14))
         self.fecha.insert(0, fecha_a_texto(date.today()))
         self.fecha.grid(row=1, column=2, sticky="w", padx=(0, 20), pady=(2, 10))
 
-        tk.Label(cabecera, text="Costo total (Bs.) - solo compras", bg="white").grid(row=0, column=3, sticky="w")
-        self.costo = tk.Entry(cabecera, width=16, state="disabled")
-        self.costo.grid(row=1, column=3, sticky="w", padx=(0, 20), pady=(2, 10))
+        tk.Label(cabecera, text="Costo total (Bs.) - automático", bg="white").grid(row=0, column=3, sticky="w")
+        self.var_costo_total = tk.StringVar(value="")
+        tk.Entry(cabecera, textvariable=self.var_costo_total, state="readonly", width=18
+                 ).grid(row=1, column=3, sticky="w", padx=(0, 20), pady=(2, 10))
 
         tk.Label(cabecera, text="Observaciones", bg="white").grid(row=0, column=4, sticky="w")
-        self.observaciones = tk.Entry(cabecera, width=30)
+        self.observaciones = tk.Entry(cabecera, width=28)
         self.observaciones.grid(row=1, column=4, sticky="w", pady=(2, 10))
 
         tk.Label(t, text="Productos del ingreso", bg="white", font=("Arial", 12, "bold")).pack(anchor="w", pady=(8, 4))
         producto = tk.Frame(t, bg="white")
         producto.pack(fill="x")
-        for col, texto in enumerate(("Alimento*", "Lote*", "Cantidad*", "Vencimiento (dd/mm/aaaa)")):
-            tk.Label(producto, text=texto, bg="white").grid(row=0, column=col, sticky="w")
-        self.alimento = ttk.Combobox(producto, state="readonly", width=32)
-        self.alimento.grid(row=1, column=0, sticky="w", padx=(0, 15), pady=(2, 8))
+        textos = ("Categoría*", "Alimento*", "Cantidad*", "Vencimiento (dd/mm/aaaa)", "Costo del lote (Bs.)")
+        for columna, texto in enumerate(textos):
+            tk.Label(producto, text=texto, bg="white").grid(row=0, column=columna, sticky="w")
+
+        self.categoria = ttk.Combobox(producto, state="readonly", width=20)
+        self.categoria.grid(row=1, column=0, sticky="w", padx=(0, 15), pady=(2, 8))
+        self.categoria.bind("<<ComboboxSelected>>", self.cambio_categoria)
+
+        self.alimento = ttk.Combobox(producto, state="readonly", width=28)
+        self.alimento.grid(row=1, column=1, sticky="w", padx=(0, 15), pady=(2, 8))
         self.alimento.bind("<<ComboboxSelected>>", self.cambio_alimento)
-        self.lote = tk.Entry(producto, width=16)
-        self.lote.grid(row=1, column=1, sticky="w", padx=(0, 15), pady=(2, 8))
-        self.cantidad = tk.Entry(producto, width=12)
-        self.cantidad.grid(row=1, column=2, sticky="w", padx=(0, 5), pady=(2, 8))
-        self.lbl_unidad = tk.Label(producto, text="", bg="white", width=8, anchor="w")
-        self.lbl_unidad.grid(row=1, column=3, sticky="w")
-        self.vencimiento = formato_fecha(tk.Entry(producto, width=16))
-        self.vencimiento.grid(row=1, column=4, sticky="w", padx=(0, 15), pady=(2, 8))
-        tk.Button(producto, text="Agregar a la lista", command=self.agregar_item).grid(row=1, column=5, pady=(2, 8))
+
+        fila_cantidad = tk.Frame(producto, bg="white")
+        fila_cantidad.grid(row=1, column=2, sticky="w", padx=(0, 15), pady=(2, 8))
+        self.cantidad = tk.Entry(fila_cantidad, width=10)
+        self.cantidad.pack(side="left")
+        self.lbl_unidad = tk.Label(fila_cantidad, text="", bg="white", width=8, anchor="w")
+        self.lbl_unidad.pack(side="left")
+
+        self.vencimiento = formato_fecha(tk.Entry(producto, width=14))
+        self.vencimiento.grid(row=1, column=3, sticky="w", padx=(0, 15), pady=(2, 8))
+
+        self.costo_lote = tk.Entry(producto, width=14, state="disabled")
+        self.costo_lote.grid(row=1, column=4, sticky="w", padx=(0, 15), pady=(2, 8))
+
+        acciones_producto = tk.Frame(producto, bg="white")
+        acciones_producto.grid(row=1, column=5, sticky="w", pady=(2, 8))
+        self.boton_agregar = tk.Button(acciones_producto, text="Agregar a la lista", command=self.agregar_item)
+        self.boton_agregar.pack(side="left")
+        self.boton_cancelar = tk.Button(acciones_producto, text="Cancelar edición", command=self.salir_edicion)
+
+        tk.Label(t, text="El número de lote se asigna automáticamente (L + fecha + número). "
+                         "El costo del lote solo se usa en las compras.",
+                 bg="white", font=("Arial", 9, "italic")).pack(anchor="w", pady=(2, 0))
 
         marco_tabla, self.tabla_items = crear_tabla(t, [
-            ("alimento", "Alimento", 220), ("lote", "Lote", 120), ("cantidad", "Cantidad", 100),
-            ("unidad", "Unidad", 80), ("vence", "Vencimiento", 130)], altura=8)
+            ("lote", "Lote (automático)", 150), ("categoria", "Categoría", 130), ("alimento", "Alimento", 190),
+            ("cantidad", "Cantidad", 90), ("unidad", "Unidad", 70), ("vence", "Vencimiento", 110),
+            ("costo", "Costo (Bs.)", 100)], altura=7)
         marco_tabla.pack(fill="both", expand=True, pady=(5, 8))
 
         acciones = tk.Frame(t, bg="white")
         acciones.pack(fill="x")
-        tk.Button(acciones, text="Quitar fila", command=self.quitar_item, padx=14, pady=6).pack(side="left")
-        tk.Button(acciones, text="Limpiar todo", command=self.limpiar_todo, padx=14, pady=6).pack(side="left", padx=10)
+        tk.Button(acciones, text="Editar", command=self.editar_item, padx=14, pady=6).pack(side="left")
+        tk.Button(acciones, text="Eliminar", command=self.eliminar_item, padx=14, pady=6).pack(side="left", padx=10)
+        tk.Button(acciones, text="Limpiar todo", command=self.limpiar_todo, padx=14, pady=6).pack(side="left")
         tk.Button(acciones, text="Registrar ingreso", command=self.registrar, padx=24, pady=8).pack(side="right")
 
+    # ---------- tipo de ingreso ----------
     def cambio_tipo(self, evento=None):
-        es_compra = self.tipo.get() == "Compra"
-        self.lbl_origen.config(text="Proveedor*" if es_compra else "Donante*")
-        self.costo.config(state="normal" if es_compra else "disabled")
-        if not es_compra:
-            self.costo.config(state="normal")
-            self.costo.delete(0, tk.END)
-            self.costo.config(state="disabled")
-        self.cargar_origenes()
-
-    def cambio_alimento(self, evento=None):
-        datos = self.mapa_alimentos.get(self.alimento.get())
-        self.lbl_unidad.config(text=datos["unidad"] if datos else "")
-
-    def cargar_alimentos(self):
-        correcto, filas = alimentos.listar_alimentos()
-        if not correcto:
-            messagebox.showerror("Error", filas)
-            return
-        self.mapa_alimentos = {f"{f['codigo']} - {f['nombre']}": f for f in filas}
-        self.alimento["values"] = tuple(self.mapa_alimentos)
+        self.origen.config(state="readonly")
+        if self.es_compra():
+            # compra propia: el donante es el albergue
+            self.origen.set(donantes.NOMBRE_ALBERGUE)
+            self.origen.config(state="disabled")
+            self.boton_nuevo.config(state="disabled")
+            self.costo_lote.config(state="normal")
+        else:
+            self.boton_nuevo.config(state="normal")
+            self.costo_lote.delete(0, tk.END)
+            self.costo_lote.config(state="disabled")
+            for it in self.items:
+                it["costo"] = None
+            self.cargar_origenes()
+        self.refrescar_lista()
 
     def cargar_origenes(self, seleccionar=None):
-        tipos = ["PROVEEDOR"] if self.tipo.get() == "Compra" else ["PERSONA", "ORGANIZACION"]
-        correcto, filas = donantes.listar_donantes(tipos)
+        if self.es_compra():
+            return
+        correcto, filas = donantes.listar_donantes(list(donantes.TIPOS))
         if not correcto:
             messagebox.showerror("Error", filas)
             return
@@ -130,11 +157,10 @@ class Donaciones(tk.Frame):
                 if id_donante == seleccionar:
                     self.origen.set(texto)
 
-    # ---------- ventanita para crear un donante o proveedor ----------
-    def nuevo_origen(self):
-        es_compra = self.tipo.get() == "Compra"
+    # ---------- ventanita para crear un donante ----------
+    def nuevo_donante(self):
         ventana = tk.Toplevel(self)
-        ventana.title("Nuevo proveedor" if es_compra else "Nuevo donante")
+        ventana.title("Nuevo donante")
         ventana.configure(bg="white", padx=20, pady=15)
         ventana.grab_set()
 
@@ -142,12 +168,8 @@ class Donaciones(tk.Frame):
         nombre = tk.Entry(ventana, width=34)
         nombre.grid(row=1, column=0, sticky="ew", pady=(2, 8))
         tk.Label(ventana, text="Tipo", bg="white").grid(row=2, column=0, sticky="w")
-        if es_compra:
-            tipo = ttk.Combobox(ventana, values=("PROVEEDOR",), state="readonly")
-            tipo.set("PROVEEDOR")
-        else:
-            tipo = ttk.Combobox(ventana, values=("PERSONA", "ORGANIZACION"), state="readonly")
-            tipo.set("PERSONA")
+        tipo = ttk.Combobox(ventana, values=donantes.TIPOS, state="readonly")
+        tipo.set("PERSONA")
         tipo.grid(row=3, column=0, sticky="ew", pady=(2, 8))
         tk.Label(ventana, text="Teléfono", bg="white").grid(row=4, column=0, sticky="w")
         telefono = tk.Entry(ventana)
@@ -166,15 +188,39 @@ class Donaciones(tk.Frame):
         tk.Button(botones, text="Guardar", command=guardar, padx=14).pack(side="left", padx=(0, 8))
         tk.Button(botones, text="Cancelar", command=ventana.destroy, padx=14).pack(side="left")
 
+    # ---------- categoria -> alimento (desplegables dependientes) ----------
+    def cargar_alimentos(self):
+        correcto, filas = alimentos.listar_alimentos()
+        if not correcto:
+            messagebox.showerror("Error", filas)
+            return
+        self.todos_alimentos = filas
+        correcto, categorias = alimentos.listar_categorias()
+        self.categoria["values"] = tuple(categorias) if correcto else tuple(alimentos.CATEGORIAS)
+        self.cambio_categoria(conservar=True)
+
+    def cambio_categoria(self, evento=None, conservar=False):
+        """Al elegir una categoria, el desplegable de alimentos muestra solo los de esa categoria."""
+        categoria = self.categoria.get()
+        self.mapa_alimentos = {f"{f['nombre']} ({f['unidad']})": f
+                               for f in self.todos_alimentos if f["categoria"] == categoria}
+        self.alimento["values"] = tuple(self.mapa_alimentos)
+        if not conservar or self.alimento.get() not in self.mapa_alimentos:
+            self.alimento.set("")
+            self.lbl_unidad.config(text="")
+
+    def cambio_alimento(self, evento=None):
+        datos = self.mapa_alimentos.get(self.alimento.get())
+        self.lbl_unidad.config(text=datos["unidad"] if datos else "")
+
     # ---------- lista de productos ----------
     def agregar_item(self):
+        if not self.categoria.get():
+            messagebox.showwarning("Campo vacío", "Seleccione primero la categoría.")
+            return
         datos = self.mapa_alimentos.get(self.alimento.get())
         if datos is None:
-            messagebox.showwarning("Campo vacío", "Seleccione un alimento.")
-            return
-        lote = self.lote.get().strip()
-        if not lote:
-            messagebox.showwarning("Campo vacío", "Complete el campo: Lote")
+            messagebox.showwarning("Campo vacío", "Seleccione un alimento de esa categoría.")
             return
         correcto, cantidad = validar_cantidad(self.cantidad.get(), "La cantidad")
         if not correcto:
@@ -187,66 +233,136 @@ class Donaciones(tk.Frame):
         if vence is not None and vence < date.today():
             messagebox.showwarning("Producto vencido", "No se puede ingresar un producto ya vencido.")
             return
-        self.items.append({"id_alimento": datos["id_alimento"], "alimento": datos["nombre"],
-                           "unidad": datos["unidad"], "lote": lote, "cantidad": cantidad, "vencimiento": vence})
-        self.dibujar_items()
-        self.lote.delete(0, tk.END)
-        self.cantidad.delete(0, tk.END)
-        self.vencimiento.delete(0, tk.END)
+        costo = None
+        if self.es_compra() and self.costo_lote.get().strip():
+            correcto, costo = validar_cantidad(self.costo_lote.get(), "El costo del lote", permitir_cero=True)
+            if not correcto:
+                messagebox.showwarning("Dato inválido", costo)
+                return
 
-    def dibujar_items(self):
-        vaciar_tabla(self.tabla_items)
-        for i, it in enumerate(self.items):
-            self.tabla_items.insert("", tk.END, iid=str(i), values=(
-                it["alimento"], it["lote"], f"{it['cantidad']:.2f}", it["unidad"],
-                fecha_texto(it["vencimiento"], "Sin vencimiento")))
+        producto = {"id_alimento": datos["id_alimento"], "alimento": datos["nombre"],
+                    "categoria": datos["categoria"], "unidad": datos["unidad"], "cantidad": cantidad,
+                    "vencimiento": vence, "costo": costo, "lote": "Automático"}
+        if self.indice_editando is None:
+            self.items.append(producto)
+        else:
+            self.items[self.indice_editando] = producto
+        self.salir_edicion()
+        self.refrescar_lista()
 
-    def quitar_item(self):
+    def indice_seleccionado(self):
         seleccion = self.tabla_items.selection()
         if not seleccion:
             messagebox.showwarning("Selección necesaria", "Seleccione una fila de la lista.")
+            return None
+        return int(seleccion[0])
+
+    def editar_item(self):
+        indice = self.indice_seleccionado()
+        if indice is None:
             return
-        del self.items[int(seleccion[0])]
-        self.dibujar_items()
+        it = self.items[indice]
+        self.indice_editando = indice
+        self.categoria.set(it["categoria"])
+        self.cambio_categoria()
+        for texto, alimento in self.mapa_alimentos.items():
+            if alimento["id_alimento"] == it["id_alimento"]:
+                self.alimento.set(texto)
+        self.cambio_alimento()
+        self.cantidad.delete(0, tk.END)
+        self.cantidad.insert(0, f"{it['cantidad']:.2f}")
+        self.vencimiento.delete(0, tk.END)
+        self.vencimiento.insert(0, fecha_texto(it["vencimiento"]))
+        if self.es_compra():
+            self.costo_lote.delete(0, tk.END)
+            if it["costo"] is not None:
+                self.costo_lote.insert(0, f"{it['costo']:.2f}")
+        self.boton_agregar.config(text="Guardar cambios")
+        self.boton_cancelar.pack(side="left", padx=(8, 0))
+
+    def eliminar_item(self):
+        indice = self.indice_seleccionado()
+        if indice is None:
+            return
+        self.salir_edicion()
+        del self.items[indice]
+        self.refrescar_lista()
+
+    def salir_edicion(self):
+        """Limpia el formulario de producto y vuelve al modo 'agregar'."""
+        self.indice_editando = None
+        self.categoria.set("")
+        self.cambio_categoria()
+        self.cantidad.delete(0, tk.END)
+        self.vencimiento.delete(0, tk.END)
+        if self.es_compra():
+            self.costo_lote.delete(0, tk.END)
+        self.boton_agregar.config(text="Agregar a la lista")
+        self.boton_cancelar.pack_forget()
+
+    # ---------- tabla, lotes automaticos y costo total ----------
+    def refrescar_lista(self):
+        self.calcular_lotes_vista_previa()
+        vaciar_tabla(self.tabla_items)
+        for i, it in enumerate(self.items):
+            self.tabla_items.insert("", tk.END, iid=str(i), values=(
+                it["lote"], it["categoria"], it["alimento"], f"{it['cantidad']:.2f}", it["unidad"],
+                fecha_texto(it["vencimiento"], "Sin vencimiento"),
+                "" if it["costo"] is None else f"{it['costo']:.2f}"))
+        if self.es_compra():
+            costos = [it["costo"] for it in self.items if it["costo"] is not None]
+            self.var_costo_total.set(f"{sum(costos, Decimal('0')):.2f}")
+        else:
+            self.var_costo_total.set("")
+
+    def calcular_lotes_vista_previa(self):
+        """Muestra el lote que recibira cada producto. El numero definitivo lo asigna el sistema al registrar."""
+        correcto, fecha = validar_fecha(self.fecha.get(), "La fecha")
+        if not correcto:
+            fecha = date.today()
+        base, contador = {}, {}
+        for it in self.items:
+            id_alimento = it["id_alimento"]
+            if id_alimento not in base:
+                ok, lote = donaciones.proximo_lote(id_alimento, fecha)
+                base[id_alimento] = lote if ok else None
+            n = contador.get(id_alimento, 0)
+            contador[id_alimento] = n + 1
+            it["lote"] = (donaciones.lote_con_desplazamiento(base[id_alimento], n)
+                          if base[id_alimento] else "Automático")
 
     def limpiar_todo(self):
         self.items = []
-        self.dibujar_items()
-        for campo in (self.lote, self.cantidad, self.vencimiento, self.observaciones):
-            campo.delete(0, tk.END)
-        self.alimento.set("")
-        self.lbl_unidad.config(text="")
-        self.origen.set("")
-        self.tipo.set("Donación")
-        self.cambio_tipo()
+        self.indice_editando = None
+        self.observaciones.delete(0, tk.END)
         self.fecha.delete(0, tk.END)
         self.fecha.insert(0, fecha_a_texto(date.today()))
+        self.tipo.set("Donación")
+        self.cambio_tipo()
+        self.salir_edicion()
 
     def registrar(self):
-        id_donante = self.mapa_origenes.get(self.origen.get())
-        if id_donante is None:
-            messagebox.showwarning("Campo vacío", "Seleccione el donante o proveedor.")
-            return
+        id_donante = None
+        if not self.es_compra():
+            id_donante = self.mapa_origenes.get(self.origen.get())
+            if id_donante is None:
+                messagebox.showwarning("Campo vacío", "Seleccione el donante.")
+                return
         correcto, fecha = validar_fecha(self.fecha.get(), "La fecha", permitir_futura=False)
         if not correcto:
             messagebox.showwarning("Dato inválido", fecha)
             return
-        costo = None
-        if self.tipo.get() == "Compra" and self.costo.get().strip():
-            correcto, costo = validar_cantidad(self.costo.get(), "El costo total", permitir_cero=True)
-            if not correcto:
-                messagebox.showwarning("Dato inválido", costo)
-                return
         if not self.items:
             messagebox.showwarning("Lista vacía", "Agregue al menos un producto a la lista.")
             return
 
-        tipo = "COMPRA" if self.tipo.get() == "Compra" else "DONACION"
-        lista = [{"id_alimento": i["id_alimento"], "lote": i["lote"], "cantidad": i["cantidad"],
-                  "vencimiento": i["vencimiento"]} for i in self.items]
+        lista = [{"id_alimento": i["id_alimento"], "cantidad": i["cantidad"],
+                  "vencimiento": i["vencimiento"], "costo": i["costo"]} for i in self.items]
         correcto, resultado = donaciones.registrar_ingreso(
-            tipo, id_donante, fecha, costo, self.observaciones.get(), lista)
+            "COMPRA" if self.es_compra() else "DONACION", id_donante, fecha,
+            self.observaciones.get(), lista)
         if correcto:
+            # sin aviso de exito: se limpia la pantalla y el historial se actualiza
             self.limpiar_todo()
             self.cargar_historial()
         else:
@@ -269,15 +385,15 @@ class Donaciones(tk.Frame):
 
         marco_tabla, self.tabla_historial = crear_tabla(t, [
             ("codigo", "Código", 100), ("fecha", "Fecha", 100), ("tipo", "Tipo", 100),
-            ("origen", "Donante / Proveedor", 240), ("productos", "Productos", 90),
-            ("costo", "Costo (Bs.)", 100)], altura=9)
+            ("origen", "Donante", 240), ("productos", "Productos", 90),
+            ("costo", "Costo total (Bs.)", 120)], altura=9)
         marco_tabla.pack(fill="both", expand=True)
         self.tabla_historial.bind("<<TreeviewSelect>>", self.mostrar_detalle)
 
         tk.Label(t, text="Detalle del ingreso seleccionado", bg="white", font=("Arial", 11, "bold")).pack(anchor="w", pady=(10, 4))
         marco_detalle, self.tabla_detalle = crear_tabla(t, [
-            ("alimento", "Alimento", 220), ("lote", "Lote", 120), ("cantidad", "Cantidad", 100),
-            ("unidad", "Unidad", 80), ("vence", "Vencimiento", 130)], altura=5)
+            ("alimento", "Alimento", 200), ("lote", "Lote", 140), ("cantidad", "Cantidad", 90),
+            ("unidad", "Unidad", 70), ("vence", "Vencimiento", 120), ("costo", "Costo del lote (Bs.)", 140)], altura=5)
         marco_detalle.pack(fill="both", expand=True)
 
     def cargar_historial(self):
@@ -305,7 +421,8 @@ class Donaciones(tk.Frame):
         for i, f in enumerate(filas):
             self.tabla_detalle.insert("", tk.END, iid=str(i), values=(
                 f["alimento"], f["lote"], f"{f['cantidad']:.2f}", f["unidad"],
-                fecha_texto(f["fecha_vencimiento"], "Sin vencimiento")))
+                fecha_texto(f["fecha_vencimiento"], "Sin vencimiento"),
+                "" if f["costo"] is None else f"{f['costo']:.2f}"))
 
     def al_mostrar(self):
         self.cargar_alimentos()

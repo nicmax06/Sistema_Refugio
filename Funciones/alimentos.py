@@ -20,13 +20,25 @@ def _validar(nombre, categoria, unidad, raciones_por_unidad):
 
 
 @bd
-def listar_alimentos(cur, busqueda=""):
+def listar_alimentos(cur, busqueda="", categoria=None):
+    """categoria = None -> todos; o el nombre de una categoria para filtrar."""
     texto = f"%{(busqueda or '').strip()}%"
+    condicion = "AND categoria = %s" if categoria else ""
+    parametros = (texto, texto) + ((categoria,) if categoria else ())
     cur.execute(
         "SELECT id_alimento, codigo, nombre, categoria, unidad, raciones_por_unidad "
-        "FROM alimentos WHERE nombre LIKE %s OR codigo LIKE %s ORDER BY nombre",
-        (texto, texto))
+        f"FROM alimentos WHERE (nombre LIKE %s OR codigo LIKE %s) {condicion} ORDER BY nombre",
+        parametros)
     return cur.fetchall()
+
+
+@bd
+def listar_categorias(cur):
+    """Todas las categorias: las de la lista fija mas cualquier otra que exista en la base."""
+    cur.execute("SELECT DISTINCT categoria FROM alimentos")
+    extras = sorted(f["categoria"] for f in cur.fetchall()
+                    if f["categoria"] and f["categoria"] not in CATEGORIAS)
+    return list(CATEGORIAS) + extras
 
 
 @bd

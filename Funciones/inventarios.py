@@ -59,15 +59,15 @@ def repartir_fefo(lotes, cantidad):
 
 # ---------------- consultas ----------------
 @bd
-def listar_lotes(cur, busqueda="", estado="Todos"):
+def listar_lotes(cur, busqueda="", estado="Todos", categoria="Todas"):
     texto = f"%{(busqueda or '').strip()}%"
     cur.execute(
-        "SELECT i.id_inventario, i.codigo, a.nombre AS alimento, i.lote, i.cantidad, a.unidad, "
-        "i.fecha_vencimiento, DATEDIFF(i.fecha_vencimiento, CURDATE()) AS dias "
+        "SELECT i.id_inventario, i.codigo, a.nombre AS alimento, a.categoria, i.lote, i.cantidad, "
+        "a.unidad, i.fecha_vencimiento, DATEDIFF(i.fecha_vencimiento, CURDATE()) AS dias "
         "FROM inventarios i JOIN alimentos a ON a.id_alimento = i.id_alimento "
-        "WHERE a.nombre LIKE %s OR i.lote LIKE %s "
+        "WHERE (a.nombre LIKE %s OR i.lote LIKE %s) AND (%s = 'Todas' OR a.categoria = %s) "
         "ORDER BY (i.fecha_vencimiento IS NULL), i.fecha_vencimiento, a.nombre",
-        (texto, texto))
+        (texto, texto, categoria, categoria))
     filas = cur.fetchall()
     for fila in filas:
         fila["estado"] = estado_lote(fila["cantidad"], fila["dias"])

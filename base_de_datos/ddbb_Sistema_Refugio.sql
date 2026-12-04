@@ -1,7 +1,6 @@
 -- ================================================================
 -- BASE DE DATOS NUEVA - SISTEMA DE GESTION DEL ALBERGUE REMAR
 -- Compatible con MySQL 8.0.16 o superior.
--- ================================================================
 
 CREATE DATABASE albergue_solidario
     CHARACTER SET utf8mb4
@@ -302,8 +301,11 @@ CREATE TABLE detalle_donaciones (
     lote VARCHAR(50) NOT NULL,
     cantidad DECIMAL(10, 2) NOT NULL,
     fecha_vencimiento DATE NULL,
+    -- Costo (en Bs.) de este lote cuando el ingreso es una COMPRA. Su suma es donaciones.costo_total.
+    costo_lote DECIMAL(10, 2) NULL,
 
     CONSTRAINT chk_detalle_donaciones_cantidad CHECK (cantidad > 0),
+    CONSTRAINT chk_detalle_donaciones_costo CHECK (costo_lote IS NULL OR costo_lote >= 0),
 
     CONSTRAINT fk_detalle_donaciones_donacion
         FOREIGN KEY (id_donacion)

@@ -152,7 +152,7 @@ def armar_reporte_ingresos(filas):
         serie["Donación"].append(sum(float(f["cantidad"]) for f in filas if f["fecha"] == d and f["tipo"] == "DONACION"))
         serie["Compra"].append(sum(float(f["cantidad"]) for f in filas if f["fecha"] == d and f["tipo"] == "COMPRA"))
     return {
-        "columnas": ["Código", "Fecha", "Tipo", "Donante / Proveedor", "Productos", "Cantidad total", "Costo (Bs.)"],
+        "columnas": ["Código", "Fecha", "Tipo", "Donante", "Productos", "Cantidad total", "Costo (Bs.)"],
         "filas": tabla,
         "indicadores": [
             ("Ingresos en el periodo", f"{n}  ({donaciones} donaciones y {n - donaciones} compras)"),
