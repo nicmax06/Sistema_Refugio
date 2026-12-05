@@ -13,11 +13,11 @@ class Login(tk.Frame):
         self.controlador = controlador
         self.segundos_restantes = 0
 
-        caja = ctk.CTkFrame(self, fg_color= "#AFEC83", corner_radius=10, border_width=4, border_color="#95C093" )
+        caja = ctk.CTkFrame(self, fg_color= "#C7E4B3", corner_radius=10, border_width=4, border_color="#95C093" )
         caja.place(relx=0.5, rely=0.45, anchor="center")
 
         tk.Label(caja, text="Albergue Solidario", bg="#AFEC83",
-                 font=("Courier New", 16, "bold")).pack(pady=(25, 25))
+                 font=("Segoe UI", 18, "bold")).pack(pady=(25, 25))
 
         tk.Label(caja, text="Usuario", bg="#AFEC83", anchor="w").pack(fill="x", padx= 25)
         self.entry_usuario = ctk.CTkEntry(caja, width=264, height=25,
@@ -50,7 +50,7 @@ class Login(tk.Frame):
         if self.segundos_restantes == 0:
             self.entry_usuario.delete(0, "end")
             self.entry_password.delete(0, "end")
-            self.lbl_mensaje.config(text="")
+            self.lbl_mensaje.configure(text="")
             self.entry_usuario.focus_set()
 
     # ---------- boton Ingresar ----------
@@ -106,10 +106,10 @@ class Login(tk.Frame):
     def _habilitar(self, activo):
         estado = "normal" if activo else "disabled"
         for w in (self.entry_usuario, self.entry_password, self.boton):
-            w.config(state=estado)
+            w.configure(state=estado)
         if activo:
             self.entry_password.delete(0, "end")
             self.entry_usuario.focus_set()
 
     def _mensaje(self, texto):
-        self.lbl_mensaje.config(text=("⚠ " + texto) if texto else "")
+        self.lbl_mensaje.configure(text=("⚠ " + texto) if texto else "")

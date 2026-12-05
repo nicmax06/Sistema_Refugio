@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from mysql.connector import Error
 
 from conexion import conectar
+from Funciones.permisos import exigir_admin, rol_desde_nombre
 from Funciones.utilidades import ErrorNegocio, bd
 
 MAX_INTENTOS = 3
@@ -119,38 +120,47 @@ def autenticar(nombre_usuario, password):
 
 # ---------- administracion de usuarios (solo administrador) ----------
 @bd
-def listar_usuarios(cur):
+def listar_usuarios(cur, usuario=None):
+    exigir_admin(usuario, "ver los usuarios")
     cur.execute("SELECT id_usuario, nombre_usuario, rol, activo FROM usuarios ORDER BY nombre_usuario")
     return cur.fetchall()
 
 
 @bd
-def registrar_usuario(cur, nombre_usuario, password, rol):
+def registrar_usuario(cur, nombre_usuario, password, rol, usuario=None):
+    """rol puede venir como 'TRABAJADOR' (pantalla) o 'ENCARGADO' (base)."""
+    exigir_admin(usuario, "crear usuarios")
     nombre_usuario = (nombre_usuario or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_.]{3,30}", nombre_usuario):
-        raise ErrorNegocio("El usuario debe tener de 3 a 30 letras, números, punto o guion bajo.")
-    if len(password or "") < 4:
-        raise ErrorNegocio("La contraseña debe tener al menos 4 caracteres.")
-    if rol not in ROLES:
+        raise ErrorNegocio("El usuario debe tener de 3 a 30 letras, números, punto o guion bajo (sin espacios).")
+    password = password or ""
+    if not 4 <= len(password) <= 64:
+        raise ErrorNegocio("La contraseña debe tener entre 4 y 64 caracteres.")
+    if password != password.strip() or " " in password:
+        raise ErrorNegocio("La contraseña no puede tener espacios.")
+    rol_bd = rol_desde_nombre(rol)
+    if rol_bd not in ROLES:
         raise ErrorNegocio("Seleccione un rol válido.")
     cur.execute("SELECT 1 FROM usuarios WHERE nombre_usuario = %s", (nombre_usuario,))
     if cur.fetchone():
         raise ErrorNegocio("Ese nombre de usuario ya existe.")
     cur.execute("INSERT INTO usuarios (nombre_usuario, password_hash, rol) VALUES (%s, %s, %s)",
-                (nombre_usuario, hashear_password(password), rol))
+                (nombre_usuario, hashear_password(password), rol_bd))
     return None
 
 
 @bd
-def cambiar_estado_usuario(cur, id_usuario, activo, id_usuario_actual):
-    if id_usuario == id_usuario_actual and not activo:
+def cambiar_estado_usuario(cur, id_usuario, activo, usuario=None):
+    exigir_admin(usuario, "activar o desactivar usuarios")
+    if id_usuario == usuario.get("id") and not activo:
         raise ErrorNegocio("No puedes desactivar tu propio usuario.")
     cur.execute("UPDATE usuarios SET activo = %s WHERE id_usuario = %s", (1 if activo else 0, id_usuario))
     return None
 
 
 @bd
-def listar_accesos(cur, desde, hasta):
+def listar_accesos(cur, desde, hasta, usuario=None):
+    exigir_admin(usuario, "consultar el registro de accesos")
     cur.execute(
         "SELECT fecha_hora, nombre_usuario, resultado FROM accesos "
         "WHERE DATE(fecha_hora) BETWEEN %s AND %s ORDER BY fecha_hora DESC LIMIT 500", (desde, hasta))

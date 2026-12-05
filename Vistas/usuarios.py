@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from tkinter import messagebox, ttk
 
 from Funciones import usuarios
+from Funciones.permisos import nombre_rol
 from Funciones.validaciones import fecha_a_texto, validar_fecha
 from Vistas.componentes import barra_superior, crear_tabla, formato_fecha, vaciar_tabla
 
@@ -44,8 +45,8 @@ class Usuarios(tk.Frame):
         self.clave2 = tk.Entry(form, show="*")
         self.clave2.grid(row=6, column=0, sticky="ew", pady=(2, 8))
         tk.Label(form, text="Rol*", bg="white").grid(row=7, column=0, sticky="w")
-        self.rol = ttk.Combobox(form, values=usuarios.ROLES, state="readonly")
-        self.rol.set("ENCARGADO")
+        self.rol = ttk.Combobox(form, values=("ADMINISTRADOR", "TRABAJADOR"), state="readonly")
+        self.rol.set("TRABAJADOR")
         self.rol.grid(row=8, column=0, sticky="ew", pady=(2, 14))
         tk.Button(form, text="Crear usuario", command=self.crear_usuario, padx=18, pady=6).grid(row=9, column=0, sticky="w")
 
@@ -60,14 +61,14 @@ class Usuarios(tk.Frame):
         tk.Button(botones, text="Desactivar", command=lambda: self.cambiar_estado(False), padx=16, pady=6).pack(side="left", padx=10)
 
     def cargar_usuarios(self):
-        correcto, filas = usuarios.listar_usuarios()
+        correcto, filas = usuarios.listar_usuarios(self.controlador.usuario)
         if not correcto:
             messagebox.showerror("Error", filas)
             return
         vaciar_tabla(self.tabla_usuarios)
         for f in filas:
             self.tabla_usuarios.insert("", tk.END, iid=str(f["id_usuario"]), values=(
-                f["nombre_usuario"], f["rol"], "Activo" if f["activo"] else "Inactivo"))
+                f["nombre_usuario"], nombre_rol(f["rol"]), "Activo" if f["activo"] else "Inactivo"))
 
     def crear_usuario(self):
         if not self.usuario.get().strip():
@@ -76,7 +77,8 @@ class Usuarios(tk.Frame):
         if self.clave.get() != self.clave2.get():
             messagebox.showwarning("Dato inválido", "Las contraseñas no coinciden.")
             return
-        correcto, resultado = usuarios.registrar_usuario(self.usuario.get(), self.clave.get(), self.rol.get())
+        correcto, resultado = usuarios.registrar_usuario(
+            self.usuario.get(), self.clave.get(), self.rol.get(), usuario=self.controlador.usuario)
         if correcto:
             for campo in (self.usuario, self.clave, self.clave2):
                 campo.delete(0, tk.END)
@@ -89,8 +91,7 @@ class Usuarios(tk.Frame):
         if not seleccion:
             messagebox.showwarning("Selección necesaria", "Seleccione un usuario de la tabla.")
             return
-        actual = (self.controlador.usuario or {}).get("id")
-        correcto, resultado = usuarios.cambiar_estado_usuario(int(seleccion[0]), activo, actual)
+        correcto, resultado = usuarios.cambiar_estado_usuario(int(seleccion[0]), activo, self.controlador.usuario)
         if correcto:
             self.cargar_usuarios()
         else:
@@ -127,7 +128,7 @@ class Usuarios(tk.Frame):
         if desde > hasta:
             messagebox.showwarning("Dato inválido", "La fecha «Desde» no puede ser mayor que «Hasta».")
             return
-        correcto, filas = usuarios.listar_accesos(desde, hasta)
+        correcto, filas = usuarios.listar_accesos(desde, hasta, self.controlador.usuario)
         if not correcto:
             messagebox.showerror("Error", filas)
             return

@@ -87,27 +87,21 @@ def contar_por_vencer(cur, dias=DIAS_ALERTA):
     return int(cur.fetchone()["total"])
 
 
-def calcular_raciones_disponibles(cur):
-    """Suma de (cantidad x raciones por unidad) de los lotes NO vencidos."""
-    cur.execute(
-        "SELECT COALESCE(SUM(i.cantidad * a.raciones_por_unidad), 0) AS total "
-        "FROM inventarios i JOIN alimentos a ON a.id_alimento = i.id_alimento "
-        "WHERE i.cantidad > 0 AND (i.fecha_vencimiento IS NULL OR i.fecha_vencimiento >= CURDATE())")
-    return int(cur.fetchone()["total"])
-
-
-raciones_disponibles = bd(calcular_raciones_disponibles)
+def raciones_estimadas(cantidad, raciones_por_unidad):
+    """Estimacion INDIVIDUAL de un alimento: cuantas raciones rinde esa cantidad. Es solo una referencia;
+    no se suman los alimentos entre si (no son equivalentes ni tienen la misma unidad)."""
+    return int(Decimal(cantidad) * Decimal(raciones_por_unidad))
 
 
 @bd
 def stock_por_alimento(cur):
-    """Stock utilizable (sin lotes vencidos) de cada alimento del catalogo."""
+    """Stock utilizable (sin lotes vencidos) de cada alimento del catalogo, con su categoria."""
     cur.execute(
-        "SELECT a.id_alimento, a.nombre, a.unidad, "
+        "SELECT a.id_alimento, a.nombre, a.categoria, a.unidad, a.raciones_por_unidad, "
         "COALESCE(SUM(CASE WHEN i.fecha_vencimiento IS NULL OR i.fecha_vencimiento >= CURDATE() "
         "THEN i.cantidad ELSE 0 END), 0) AS stock "
         "FROM alimentos a LEFT JOIN inventarios i ON i.id_alimento = a.id_alimento "
-        "GROUP BY a.id_alimento, a.nombre, a.unidad ORDER BY a.nombre")
+        "GROUP BY a.id_alimento, a.nombre, a.categoria, a.unidad, a.raciones_por_unidad ORDER BY a.nombre")
     return cur.fetchall()
 
 
@@ -133,3 +127,32 @@ def sugerir_lotes(cur, id_alimento, cantidad, reservado=None):
         lote["cantidad"] = Decimal(lote["cantidad"]) - Decimal(reservado.get(lote["id_inventario"], 0))
     lotes = [l for l in lotes if l["cantidad"] > 0]
     return repartir_fefo(lotes, cantidad)
+
+
+@bd
+def listar_movimientos(cur, busqueda="", tipo="Todos"):
+    """Historial de entradas (donaciones y compras) y consumos (raciones) por lote. tipo: Todos, Entradas, Consumos."""
+    texto = f"%{(busqueda or '').strip()}%"
+    entradas = (
+        "SELECT d.fecha_donacion AS fecha, "
+        "CASE d.tipo_ingreso WHEN 'COMPRA' THEN 'Entrada (compra)' ELSE 'Entrada (donación)' END AS movimiento, "
+        "a.nombre AS alimento, dd.lote AS lote, dd.cantidad AS cantidad, a.unidad AS unidad, d.codigo AS origen "
+        "FROM detalle_donaciones dd JOIN donaciones d ON d.id_donacion = dd.id_donacion "
+        "JOIN alimentos a ON a.id_alimento = dd.id_alimento "
+        "WHERE (a.nombre LIKE %s OR dd.lote LIKE %s OR d.codigo LIKE %s)")
+    consumos = (
+        "SELECT r.fecha_entrega AS fecha, 'Consumo (raciones)' AS movimiento, a.nombre AS alimento, "
+        "i.lote AS lote, dr.cantidad_consumida AS cantidad, a.unidad AS unidad, r.codigo AS origen "
+        "FROM detalle_raciones dr JOIN raciones r ON r.id_racion = dr.id_racion "
+        "JOIN inventarios i ON i.id_inventario = dr.id_inventario "
+        "JOIN alimentos a ON a.id_alimento = i.id_alimento "
+        "WHERE (a.nombre LIKE %s OR i.lote LIKE %s OR r.codigo LIKE %s)")
+    if tipo == "Entradas":
+        consulta, parametros = entradas + " ORDER BY fecha DESC, origen DESC LIMIT 500", (texto,) * 3
+    elif tipo == "Consumos":
+        consulta, parametros = consumos + " ORDER BY fecha DESC, origen DESC LIMIT 500", (texto,) * 3
+    else:
+        consulta = f"({entradas}) UNION ALL ({consumos}) ORDER BY fecha DESC, origen DESC LIMIT 500"
+        parametros = (texto,) * 6
+    cur.execute(consulta, parametros)
+    return cur.fetchall()

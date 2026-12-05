@@ -62,8 +62,8 @@ class Principal(tk.Frame):
         cuerpo.pack(fill="both", expand=True, padx=24, pady=(14, 10))
 
         tk.Label(cuerpo, text="Albergue Solidario", bg=COLORES["fondo"], fg=COLORES["titulo"],
-                 font=("Courier New", 20, "bold"), anchor="w").pack(fill="x")
-        tk.Label(cuerpo, text="Sistema de Gestión de Albergues Transitorios y Comedores Comunitarios",
+                 font=("Segoe UI", 20, "bold"), anchor="w").pack(fill="x")
+        tk.Label(cuerpo, text="Sistema de Gestión de Albergues y Comedores Comunitarios",
                  bg=COLORES["fondo"], fg=COLORES["subtitulo"], anchor="w").pack(fill="x", pady=(0, 10))
 
         camas = tk.Frame(cuerpo, bg=COLORES["tarjeta"], highlightbackground=COLORES["borde"], highlightthickness=1)

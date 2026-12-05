@@ -32,9 +32,6 @@ class Inventario(tk.Frame):
         t = self.tab_stock
         resumen = tk.Frame(t, bg="white")
         resumen.pack(fill="x")
-        self.lbl_raciones = tk.Label(resumen, text="Raciones disponibles según inventario: 0",
-                                     bg="white", font=("Arial", 11, "bold"))
-        self.lbl_raciones.pack(side="left")
         self.lbl_alerta = tk.Label(resumen, text="", bg="white", font=("Arial", 11, "bold"))
         self.lbl_alerta.pack(side="right")
 
@@ -79,9 +76,6 @@ class Inventario(tk.Frame):
         correcto, n = inventarios.contar_por_vencer(inventarios.DIAS_ALERTA)
         if correcto:
             self.lbl_alerta.config(text=f"⚠ {n} lote(s) por vencer o vencidos" if n else "Sin alertas de vencimiento")
-        correcto, disponibles = inventarios.raciones_disponibles()
-        if correcto:
-            self.lbl_raciones.config(text=f"Raciones disponibles según inventario: {disponibles}")
 
     # ================= pestana 2: catalogo =================
     def crear_catalogo(self):
@@ -186,10 +180,12 @@ class Inventario(tk.Frame):
 
         era_edicion = self.id_editando is not None
         if self.id_editando is None:
-            correcto, resultado = alimentos.crear_alimento(nombre, self.categoria.get(), self.unidad.get(), raciones)
+            correcto, resultado = alimentos.crear_alimento(
+                nombre, self.categoria.get(), self.unidad.get(), raciones, usuario=self.controlador.usuario)
         else:
             correcto, resultado = alimentos.actualizar_alimento(
-                self.id_editando, nombre, self.categoria.get(), self.unidad.get(), raciones)
+                self.id_editando, nombre, self.categoria.get(), self.unidad.get(), raciones,
+                usuario=self.controlador.usuario)
         if correcto:
             if era_edicion:       # al crear no se muestra aviso: la tabla se actualiza sola
                 messagebox.showinfo("Éxito", "Alimento actualizado correctamente.")

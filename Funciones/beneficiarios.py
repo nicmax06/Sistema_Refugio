@@ -1,302 +1,166 @@
-from mysql.connector import Error
+"""Beneficiarios: consultas y reglas. Todas devuelven (correcto, resultado_o_mensaje_de_error).
+Reglas: sin INSERT IGNORE (el documento duplicado se valida de forma explicita), codigo automatico unico,
+baja logica (estado RETIRADO) sin borrar nunca, y no se retira a quien tiene una cama asignada."""
+import uuid
+from datetime import date
 
-from conexion import conectar
+from Funciones.permisos import exigir_admin
+from Funciones.utilidades import ErrorNegocio, bd
+from Funciones.validaciones import (EDAD_MAXIMA, calcular_edad, limpiar_texto, validar_documento,
+                                    validar_nombre, validar_telefono, validar_texto_libre)
 
-
-# Funcion que guarda un nuevo beneficiario enviado desde la vista
-def guardar_registro(
-    nombres,
-    apellido_paterno,
-    apellido_materno,
-    tipo_documento,
-    numero_documento,
-    fecha_nacimiento,
-    tipo_beneficiario,
-    telefono,
-    direccion,
-    observaciones
-):
-    # Se solicita la conexion definida en conexion.py
-    conexion = conectar()
-    # Se inicializa para poder cerrarlo de forma segura al final
-    cursor = None
-
-    # Si conectar() devolvio None, no se puede continuar
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
-
-    # Intenta ejecutar el INSERT en la base de datos
-    try:
-        cursor = conexion.cursor()
-        cursor.execute("""
-            SELECT COALESCE(
-                MAX(CAST(SUBSTRING(codigo, 3) AS UNSIGNED)),
-                0
-            )
-            FROM beneficiarios
-            WHERE codigo LIKE 'B-%'
-        """)
-        siguiente = int(cursor.fetchone()[0]) + 1
-        codigo = f"B-{siguiente:04d}"
-        query = """
-            INSERT IGNORE INTO beneficiarios (
-                codigo,
-                nombres,
-                apellido_paterno,
-                apellido_materno,
-                tipo_documento,
-                numero_documento,
-                fecha_nacimiento,
-                tipo_beneficiario,
-                telefono,
-                direccion,
-                observaciones
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
-        cursor.execute(
-            query,
-            (
-                codigo,
-                nombres,
-                apellido_paterno,
-                apellido_materno,
-                tipo_documento,
-                numero_documento,
-                fecha_nacimiento,
-                tipo_beneficiario,
-                telefono,
-                direccion,
-                observaciones
-            )
-        )
-        conexion.commit()
-        return True, None
-
-    # Avisa si MySQL produjo un error
-    except Error as error:
-        conexion.rollback()
-        return False, str(error)
-
-    # Siempre cierra el cursor y la conexion
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+ESTADOS_FILTRO = {"Activos": "ACTIVO", "Inactivos": "RETIRADO", "Todos": None}
+TIPOS_DOCUMENTO = {"carnet de identidad": "Carnet de identidad", "pasaporte": "Pasaporte", "otro": "Otro"}
 
 
-# Funcion que consulta los beneficiarios para llenar la tabla de la vista
-def obtener_beneficiarios(busqueda=""):
-    conexion = conectar()
-    cursor = None
+def _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
+             fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones):
+    """Valida y normaliza los datos. Devuelve la tupla lista para guardar o lanza ErrorNegocio."""
+    ok, nombres = validar_nombre(nombres, "Los nombres", True, 80)
+    if not ok:
+        raise ErrorNegocio(nombres)
+    ok, paterno = validar_nombre(apellido_paterno, "El apellido paterno", True, 60)
+    if not ok:
+        raise ErrorNegocio(paterno)
+    ok, materno = validar_nombre(apellido_materno, "El apellido materno", False, 60)
+    if not ok:
+        raise ErrorNegocio(materno)
 
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
+    tipo = TIPOS_DOCUMENTO.get(limpiar_texto(tipo_documento).lower())
+    if tipo is None:
+        raise ErrorNegocio("Seleccione un tipo de documento válido.")
+    ok, documento = validar_documento(tipo, numero_documento)
+    if not ok:
+        raise ErrorNegocio(documento)
 
-    # Ejecuta la busqueda por nombre, apellido o documento
-    try:
-        cursor = conexion.cursor()
-        query = """
-            SELECT
-                id_beneficiario,
-                codigo,
-                CONCAT_WS(
-                    ' ',
-                    nombres,
-                    apellido_paterno,
-                    apellido_materno
-                ) AS nombre_completo,
-                numero_documento,
-                estado
-            FROM beneficiarios
-            WHERE nombres LIKE %s
-               OR apellido_paterno LIKE %s
-               OR apellido_materno LIKE %s
-               OR numero_documento LIKE %s
-               OR codigo LIKE %s
-            ORDER BY id_beneficiario DESC
-        """
-        texto = f"%{busqueda}%"
-        cursor.execute(query, (texto, texto, texto, texto, texto))
-        return True, cursor.fetchall()
+    if fecha_nacimiento is not None:
+        if not isinstance(fecha_nacimiento, date):
+            raise ErrorNegocio("La fecha de nacimiento no es válida.")
+        if fecha_nacimiento > date.today():
+            raise ErrorNegocio("La fecha de nacimiento no puede ser futura.")
+        if calcular_edad(fecha_nacimiento) > EDAD_MAXIMA:
+            raise ErrorNegocio(f"La fecha de nacimiento no es razonable (más de {EDAD_MAXIMA} años).")
 
-    # Devuelve el error para que la vista pueda informarlo
-    except Error as error:
-        return False, str(error)
-
-    # Cierra los recursos despues de consultar
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+    if tipo_beneficiario not in ("ALOJADO", "EXTERNO"):
+        raise ErrorNegocio("El tipo de beneficiario no es válido.")
+    ok, telefono = validar_telefono(telefono)
+    if not ok:
+        raise ErrorNegocio(telefono)
+    ok, direccion = validar_texto_libre(direccion, "La dirección", 200)
+    if not ok:
+        raise ErrorNegocio(direccion)
+    ok, observaciones = validar_texto_libre(observaciones, "Las observaciones", 200)
+    if not ok:
+        raise ErrorNegocio(observaciones)
+    return (nombres, paterno, materno or None, tipo, documento, fecha_nacimiento, tipo_beneficiario,
+            telefono or None, direccion or None, observaciones or None)
 
 
-# Funcion que obtiene todos los datos de un beneficiario seleccionado
-def obtener_beneficiario(id_beneficiario):
-    conexion = conectar()
-    cursor = None
-
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
-
-    # Busca una sola fila usando el id interno de la tabla
-    try:
-        cursor = conexion.cursor()
-        query = """
-            SELECT
-                id_beneficiario,
-                codigo,
-                nombres,
-                apellido_paterno,
-                apellido_materno,
-                tipo_documento,
-                numero_documento,
-                fecha_nacimiento,
-                tipo_beneficiario,
-                telefono,
-                direccion,
-                observaciones
-            FROM beneficiarios
-            WHERE id_beneficiario = %s
-        """
-        cursor.execute(query, (id_beneficiario,))
-        beneficiario = cursor.fetchone()
-
-        if beneficiario is None:
-            return False, "No se encontró el beneficiario seleccionado."
-
-        return True, beneficiario
-
-    # Devuelve el error para que la vista pueda informarlo
-    except Error as error:
-        return False, str(error)
-
-    # Cierra los recursos despues de consultar
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+def _documento_libre(cur, documento, excluir_id=None):
+    """Comprueba de forma explicita que el documento no este ya registrado."""
+    if excluir_id is None:
+        cur.execute("SELECT codigo, nombres, apellido_paterno FROM beneficiarios WHERE numero_documento = %s",
+                    (documento,))
+    else:
+        cur.execute("SELECT codigo, nombres, apellido_paterno FROM beneficiarios "
+                    "WHERE numero_documento = %s AND id_beneficiario <> %s", (documento, excluir_id))
+    fila = cur.fetchone()
+    if fila:
+        raise ErrorNegocio(f"El documento {documento} ya está registrado "
+                           f"({fila['codigo']}: {fila['nombres']} {fila['apellido_paterno']}).")
 
 
-# Funcion que actualiza los datos del beneficiario seleccionado
-def actualizar_beneficiario(
-    id_beneficiario,
-    nombres,
-    apellido_paterno,
-    apellido_materno,
-    tipo_documento,
-    numero_documento,
-    fecha_nacimiento,
-    tipo_beneficiario,
-    telefono,
-    direccion,
-    observaciones
-):
-    conexion = conectar()
-    cursor = None
-
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
-
-    # Ejecuta el UPDATE usando el id del beneficiario
-    try:
-        cursor = conexion.cursor()
-        query = """
-            UPDATE beneficiarios
-            SET nombres = %s,
-                apellido_paterno = %s,
-                apellido_materno = %s,
-                tipo_documento = %s,
-                numero_documento = %s,
-                fecha_nacimiento = %s,
-                tipo_beneficiario = %s,
-                telefono = %s,
-                direccion = %s,
-                observaciones = %s
-            WHERE id_beneficiario = %s
-        """
-        cursor.execute(
-            query,
-            (
-                nombres,
-                apellido_paterno,
-                apellido_materno,
-                tipo_documento,
-                numero_documento,
-                fecha_nacimiento,
-                tipo_beneficiario,
-                telefono,
-                direccion,
-                observaciones,
-                id_beneficiario
-            )
-        )
-        conexion.commit()
-        return True, None
-
-    # Deshace la operacion si MySQL produce un error
-    except Error as error:
-        conexion.rollback()
-        return False, str(error)
-
-    # Cierra los recursos despues de actualizar
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+@bd
+def guardar_registro(cur, nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
+                     fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones):
+    datos = _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
+                     fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones)
+    if datos[6] != "ALOJADO":
+        raise ErrorNegocio("Solo se registran beneficiarios alojados. Los externos se cuentan en Raciones.")
+    _documento_libre(cur, datos[4])
+    # El codigo se genera a partir del id (que es unico), asi dos registros simultaneos nunca repiten codigo.
+    cur.execute(
+        "INSERT INTO beneficiarios (codigo, nombres, apellido_paterno, apellido_materno, tipo_documento, "
+        "numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", (f"TMP-{uuid.uuid4().hex[:12]}",) + datos)
+    id_beneficiario = cur.lastrowid
+    codigo = f"BEN-{id_beneficiario:04d}"
+    cur.execute("UPDATE beneficiarios SET codigo = %s WHERE id_beneficiario = %s", (codigo, id_beneficiario))
+    return codigo
 
 
-# Funcion que cambia el estado del beneficiario a RETIRADO
-def retirar_beneficiario(id_beneficiario):
-    conexion = conectar()
-    cursor = None
-
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
-
-    # No elimina la fila: conserva el historial y cambia su estado
-    try:
-        cursor = conexion.cursor()
-        query = """
-            UPDATE beneficiarios
-            SET estado = 'RETIRADO'
-            WHERE id_beneficiario = %s
-        """
-        cursor.execute(query, (id_beneficiario,))
-        conexion.commit()
-        return True, None
-
-    # Deshace la operacion si MySQL produce un error
-    except Error as error:
-        conexion.rollback()
-        return False, str(error)
-
-    # Cierra los recursos despues de actualizar
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+@bd
+def actualizar_beneficiario(cur, id_beneficiario, nombres, apellido_paterno, apellido_materno, tipo_documento,
+                            numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion,
+                            observaciones):
+    datos = _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
+                     fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones)
+    cur.execute("SELECT 1 FROM beneficiarios WHERE id_beneficiario = %s", (id_beneficiario,))
+    if cur.fetchone() is None:
+        raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
+    _documento_libre(cur, datos[4], excluir_id=id_beneficiario)
+    cur.execute(
+        "UPDATE beneficiarios SET nombres = %s, apellido_paterno = %s, apellido_materno = %s, "
+        "tipo_documento = %s, numero_documento = %s, fecha_nacimiento = %s, tipo_beneficiario = %s, "
+        "telefono = %s, direccion = %s, observaciones = %s WHERE id_beneficiario = %s",
+        datos + (id_beneficiario,))
+    return None
 
 
-# Cambia el estado a ACTIVO para mantener un registro retirado y volver a usarlo
-def reactivar_beneficiario(id_beneficiario):
-    conexion = conectar()
-    cursor = None
-    if conexion is None:
-        return False, "No se pudo conectar con MySQL."
-    try:
-        cursor = conexion.cursor()
-        cursor.execute("""
-            UPDATE beneficiarios
-            SET estado = 'ACTIVO'
-            WHERE id_beneficiario = %s
-        """, (id_beneficiario,))
-        conexion.commit()
-        return True, None
-    except Error as error:
-        conexion.rollback()
-        return False, str(error)
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+@bd
+def obtener_beneficiarios(cur, busqueda="", estado="ACTIVO"):
+    """estado: 'ACTIVO', 'RETIRADO' o None (todos). Devuelve tuplas (id, codigo, nombre completo, documento, estado)."""
+    texto = f"%{limpiar_texto(busqueda)}%"
+    condicion = "AND estado = %s" if estado else ""
+    parametros = (texto,) * 5 + ((estado,) if estado else ())
+    cur.execute(
+        "SELECT id_beneficiario, codigo, CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno) AS nombre, "
+        "numero_documento, estado FROM beneficiarios "
+        "WHERE (nombres LIKE %s OR apellido_paterno LIKE %s OR apellido_materno LIKE %s "
+        f"OR numero_documento LIKE %s OR codigo LIKE %s) {condicion} ORDER BY id_beneficiario DESC", parametros)
+    return [(f["id_beneficiario"], f["codigo"], f["nombre"], f["numero_documento"], f["estado"])
+            for f in cur.fetchall()]
+
+
+@bd
+def obtener_beneficiario(cur, id_beneficiario):
+    cur.execute(
+        "SELECT id_beneficiario, codigo, nombres, apellido_paterno, apellido_materno, tipo_documento, "
+        "numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones "
+        "FROM beneficiarios WHERE id_beneficiario = %s", (id_beneficiario,))
+    f = cur.fetchone()
+    if f is None:
+        raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
+    return (f["id_beneficiario"], f["codigo"], f["nombres"], f["apellido_paterno"], f["apellido_materno"],
+            f["tipo_documento"], f["numero_documento"], f["fecha_nacimiento"], f["tipo_beneficiario"],
+            f["telefono"], f["direccion"], f["observaciones"])
+
+
+@bd
+def retirar_beneficiario(cur, id_beneficiario, usuario=None):
+    """Baja logica: no se borra nada y se conserva todo el historial."""
+    exigir_admin(usuario, "retirar beneficiarios")
+    cur.execute("SELECT estado FROM beneficiarios WHERE id_beneficiario = %s FOR UPDATE", (id_beneficiario,))
+    fila = cur.fetchone()
+    if fila is None:
+        raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
+    if fila["estado"] == "RETIRADO":
+        raise ErrorNegocio("El beneficiario ya está retirado.")
+    cur.execute("SELECT 1 FROM ocupaciones WHERE id_beneficiario = %s AND fecha_salida IS NULL", (id_beneficiario,))
+    if cur.fetchone():
+        raise ErrorNegocio("No se puede retirar: tiene una cama asignada. Registre primero su salida.")
+    cur.execute("UPDATE beneficiarios SET estado = 'RETIRADO' WHERE id_beneficiario = %s", (id_beneficiario,))
+    return None
+
+
+@bd
+def reactivar_beneficiario(cur, id_beneficiario, usuario=None):
+    exigir_admin(usuario, "reactivar beneficiarios")
+    cur.execute("SELECT estado FROM beneficiarios WHERE id_beneficiario = %s FOR UPDATE", (id_beneficiario,))
+    fila = cur.fetchone()
+    if fila is None:
+        raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
+    if fila["estado"] == "ACTIVO":
+        raise ErrorNegocio("El beneficiario ya está activo.")
+    cur.execute("UPDATE beneficiarios SET estado = 'ACTIVO' WHERE id_beneficiario = %s", (id_beneficiario,))
+    return None

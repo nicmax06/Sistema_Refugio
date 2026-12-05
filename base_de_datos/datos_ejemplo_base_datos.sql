@@ -1,7 +1,6 @@
 -- ============================================================
 -- DATOS DE EJEMPLO - SISTEMA DE ALBERGUE
 -- Base de datos: albergue_solidario
--- Fecha de referencia: 04/12/2026
 --
 -- INSTRUCCIONES:
 -- 1. Primero crea la base de datos e instala la estructura del proyecto.
@@ -14,8 +13,6 @@
 --
 -- IMPORTANTE:
 -- - Los nombres y documentos de este archivo son ficticios.
--- - No vuelvas a ejecutar el script de instalacion de la estructura
---   sobre una base que ya contenga datos, porque podria reemplazarlos.
 -- - El script evita insertar nuevamente los registros de ejemplo
 --   cuando se ejecuta por segunda vez.
 -- ============================================================
