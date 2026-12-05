@@ -143,3 +143,23 @@
 - Se hizo algunos cambios de tipografia y se agregaron colores en los botones del sistema.
 - Se agregaron datos de ejemplo para poder ver las funcionalidades del sistema.
 - Se arreglo el nombre de la base de datos.
+
+---
+
+## 5 de Diciembre de 2026 - Actualizacion de validaciones, permisos por rol y vistas de pantallas
+# Lógica de Negocio y Funciones (`Funciones/`)
+Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
+
+* **Permisos (`permisos.py` - Nuevo):** Se crea el módulo de control de acceso y el rol `ENCARGADO` se muestra como `TRABAJADOR`.
+* **Beneficiarios (`beneficiarios.py`):** Se rechazan documentos duplicados indicando quién lo tiene; se validan nombres, teléfonos y largos; se genera el código desde el `id`; y retirar/reactivar es solo para el administrador (con baja lógica y bloqueando si tiene cama asignada).
+* **Ingresos de alimentos (`donaciones.py`):** La fecha es siempre hoy (salvo ingresos históricos del administrador con motivo en observaciones); las compras son solo del administrador y piden costo por lote; y se validan categoría, unidad, vencimiento y cantidades.
+* **Raciones (`raciones.py`):** El total suma alojados marcados más externos; evita repetir la misma comida el mismo día a la misma persona; descuenta con FEFO en transacción; y deja solo estimación por alimento (sin suma general).
+* **Inventario y Categorías (`inventarios.py`, `alimentos.py`):** Se agrega `listar_movimientos` para entradas y consumos, y se normalizan categorías para evitar duplicados.
+* **Reportes (`reportes.py`):** Solo para administrador; separa ocupación actual e histórica; separa raciones por comida y tipo de beneficiario; calcula el promedio histórico desde el primer registro; y muestra ceros o avisos limpios sin errores si no hay datos.
+* **Usuarios (`usuarios.py`):** Gestión y accesos solo para el administrador, sin permitir desactivarse a sí mismo.
+
+# Interfaz Gráfica y Pantallas
+* **Ingresos de alimentos:** Aplica reglas de compras y fechas; al elegir categoría muestra sus alimentos, seleccionando el primero y su unidad.
+* **Raciones:** Incluye casillas para alojados (con *"Marcar todos"*), externos, total automático y resumen previo antes de confirmar.
+* **Ajustes generales:** Cambios mínimos en Inventario, Usuarios, Reportes y Beneficiarios para integrarse a las funciones nuevas (mostrando `TRABAJADOR` en Usuarios).
+* **Sin avisos de éxito:** Se quitan los mensajes emergentes de éxito al crear registros en todas las pantallas.
