@@ -17,6 +17,7 @@ class Login(tk.Frame):
         caja.place(relx=0.5, rely=0.45, anchor="center")
 
         tk.Label(caja, text="Albergue Solidario", bg="#C0E765",
+
                  font=("Segoe UI", 18, "bold")).pack(pady=(25, 25))
 
         ctk.CTkLabel(caja, text="Usuario", bg_color="#C0E765", anchor="w",text_color="Black", font=("Verdana", 12)).pack(fill="x", padx= 25,)
