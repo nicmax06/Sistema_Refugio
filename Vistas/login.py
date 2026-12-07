@@ -13,13 +13,13 @@ class Login(tk.Frame):
         self.controlador = controlador
         self.segundos_restantes = 0
 
-        caja = ctk.CTkFrame(self, fg_color= "#AFEC83", corner_radius=10, border_width=4, border_color="#95C093" )
+        caja = ctk.CTkFrame(self, fg_color= "#C0E765", corner_radius=10, border_width=4, border_color="#487A61" )
         caja.place(relx=0.5, rely=0.45, anchor="center")
 
-        tk.Label(caja, text="Albergue Solidario", bg="#AFEC83",
-                 font=("Courier New", 16, "bold")).pack(pady=(25, 25))
+        tk.Label(caja, text="Albergue Solidario", bg="#C0E765",
+                 font=("Segoe UI", 18, "bold")).pack(pady=(25, 25))
 
-        tk.Label(caja, text="Usuario", bg="#AFEC83", anchor="w").pack(fill="x", padx= 25)
+        ctk.CTkLabel(caja, text="Usuario", bg_color="#C0E765", anchor="w",text_color="Black", font=("Verdana", 12)).pack(fill="x", padx= 25,)
         self.entry_usuario = ctk.CTkEntry(caja, width=264, height=25,
                                           corner_radius=12,
                                           fg_color="#EBFEDD", text_color="Black",
@@ -27,9 +27,11 @@ class Login(tk.Frame):
                                           border_color="#1A4E5F")
         self.entry_usuario.pack(pady=(2, 12), ipady=4, padx=20)
 
-        ctk.CTkLabel(caja, text="Contraseña", bg_color="#AFEC83", anchor="w", text_color="Black").pack(fill="x", padx=25)
+        ctk.CTkLabel(caja, text="Contraseña", bg_color="#C0E765", anchor="w", text_color="Black", 
+                     font=("Verdana", 12)).pack(fill="x", padx=25)
         self.entry_password = ctk.CTkEntry(caja, width=264, height=25,
                                            fg_color="#EBFEDD", text_color="Black",
+                                           border_width=1.5, border_color="#1A4E5F",
                                            corner_radius=12, show="*")
         self.entry_password.pack(pady=(2, 18), ipady=4)
 
@@ -37,7 +39,7 @@ class Login(tk.Frame):
                                 command=self.ingresar)
         self.boton.pack()
 
-        self.lbl_mensaje = tk.Label(caja, text="", bg="#AFEC83", fg="black",
+        self.lbl_mensaje = tk.Label(caja, text="", bg="#C0E765", fg="black",
                                     font=("Arial", 10, "bold"), wraplength=320, justify="center")
         self.lbl_mensaje.pack(pady=(18, 10))
 
@@ -50,7 +52,7 @@ class Login(tk.Frame):
         if self.segundos_restantes == 0:
             self.entry_usuario.delete(0, "end")
             self.entry_password.delete(0, "end")
-            self.lbl_mensaje.config(text="")
+            self.lbl_mensaje.configure(text="")
             self.entry_usuario.focus_set()
 
     # ---------- boton Ingresar ----------
@@ -106,10 +108,10 @@ class Login(tk.Frame):
     def _habilitar(self, activo):
         estado = "normal" if activo else "disabled"
         for w in (self.entry_usuario, self.entry_password, self.boton):
-            w.config(state=estado)
+            w.configure(state=estado)
         if activo:
             self.entry_password.delete(0, "end")
             self.entry_usuario.focus_set()
 
     def _mensaje(self, texto):
-        self.lbl_mensaje.config(text=("⚠ " + texto) if texto else "")
+        self.lbl_mensaje.configure(text=("⚠ " + texto) if texto else "")

@@ -311,7 +311,7 @@ class Beneficiarios(tk.Frame):
     # Consulta la base y actualiza las filas visibles de la tabla
     def cargar_lista(self, event=None):
         correcto, resultado = obtener_beneficiarios(
-            self.busqueda.get().strip()
+            self.busqueda.get().strip(), None      # None = todos (el filtro Activos/Inactivos queda pendiente)
         )
 
         if not correcto:
@@ -410,7 +410,7 @@ class Beneficiarios(tk.Frame):
         if not confirmar:
             return
 
-        correcto, error = retirar_beneficiario(int(seleccion[0]))
+        correcto, error = retirar_beneficiario(int(seleccion[0]), self.controlador.usuario)
 
         if correcto:
             messagebox.showinfo("Éxito", "Beneficiario marcado como retirado.")
@@ -435,7 +435,7 @@ class Beneficiarios(tk.Frame):
         if not confirmar:
             return
 
-        correcto, error = reactivar_beneficiario(int(seleccion[0]))
+        correcto, error = reactivar_beneficiario(int(seleccion[0]), self.controlador.usuario)
         if correcto:
             messagebox.showinfo("Éxito", "Beneficiario reactivado.")
             self.cargar_lista()

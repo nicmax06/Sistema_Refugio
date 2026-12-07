@@ -21,6 +21,7 @@ FUNCIONES_CON_FECHAS = {
     "Edades": reportes.reporte_edades,
 }
 TONOS = ("0.25", "0.65", "0.45")      # grises: los colores los pone el grupo despues
+MARCADORES = ("o", "s", "^", "D", "v", "x")
 
 
 class Reportes(tk.Frame):
@@ -115,9 +116,9 @@ class Reportes(tk.Frame):
                     campo.delete(0, tk.END)
                     campo.insert(0, fecha_a_texto(valor))
                     campo.config(state="disabled")
-            correcto, datos = FUNCIONES_CON_FECHAS[tipo](*rango)
+            correcto, datos = FUNCIONES_CON_FECHAS[tipo](*rango, usuario=self.controlador.usuario)
         else:
-            correcto, datos = reportes.reporte_inventario()
+            correcto, datos = reportes.reporte_inventario(usuario=self.controlador.usuario)
         if not correcto:
             messagebox.showerror("Error", datos)
             return
@@ -160,7 +161,7 @@ class Reportes(tk.Frame):
         series = g["series"]
         if g["tipo"] == "lineas":
             for i, (nombre, valores) in enumerate(series.items()):
-                ejes.plot(x, valores, marker="o", color=TONOS[i % 3], label=nombre)
+                ejes.plot(x, valores, marker=MARCADORES[i % len(MARCADORES)], color=TONOS[i % 3], label=nombre)
         else:
             ancho = 0.8 / len(series)
             for i, (nombre, valores) in enumerate(series.items()):

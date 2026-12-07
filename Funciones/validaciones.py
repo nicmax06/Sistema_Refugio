@@ -1,5 +1,6 @@
 """Validaciones y calculos simples reutilizables (no usan la base de datos)."""
 import re
+import unicodedata
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -28,6 +29,9 @@ def validar_documento(tipo, numero):
 
 
 # ---------------- numeros ----------------
+MAXIMO_DECIMAL = Decimal("99999999.99")      # limite de las columnas DECIMAL(10, 2)
+
+
 def validar_cantidad(texto, nombre="La cantidad", permitir_cero=False):
     """Acepta decimales con punto o coma. Devuelve (True, Decimal) o (False, mensaje)."""
     try:
@@ -38,18 +42,22 @@ def validar_cantidad(texto, nombre="La cantidad", permitir_cero=False):
         return False, f"{nombre} debe ser un número."
     if valor < 0 or (valor == 0 and not permitir_cero):
         return False, f"{nombre} debe ser mayor que 0."
+    if valor > MAXIMO_DECIMAL:
+        return False, f"{nombre} supera el máximo permitido ({MAXIMO_DECIMAL})."
     return True, valor.quantize(Decimal("0.01"))
 
 
-def validar_entero(texto, nombre="El valor", minimo=0):
+def validar_entero(texto, nombre="El valor", minimo=0, maximo=1_000_000):
     texto = str(texto).strip()
     if texto == "":
         texto = "0"
-    if not texto.isdigit():
-        return False, f"{nombre} debe ser un número entero."
+    if not (texto.isascii() and texto.isdigit()):
+        return False, f"{nombre} debe ser un número entero (sin letras ni signos)."
     valor = int(texto)
     if valor < minimo:
         return False, f"{nombre} debe ser como mínimo {minimo}."
+    if valor > maximo:
+        return False, f"{nombre} no puede superar {maximo}."
     return True, valor
 
 
@@ -136,3 +144,58 @@ def rango_edad(edad):
         if minimo <= edad <= maximo:
             return nombre
     return "Sin rango"
+
+
+# ---------------- textos ----------------
+LETRAS = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ"
+_PALABRA = rf"[{LETRAS}]+(?:[-'’][{LETRAS}]+)*"
+_PATRON_NOMBRE = re.compile(rf"{_PALABRA}(?: {_PALABRA})*")
+
+
+def limpiar_texto(texto):
+    """Quita los espacios del inicio y del final y junta los espacios repetidos."""
+    return " ".join((texto or "").split())
+
+
+def clave_texto(texto):
+    """Texto en minusculas y sin tildes, para comparar sin importar mayusculas ni acentos."""
+    base = unicodedata.normalize("NFD", limpiar_texto(texto).lower())
+    return "".join(c for c in base if unicodedata.category(c) != "Mn")
+
+
+def validar_nombre(texto, campo="El nombre", obligatorio=True, maximo=80, minimo=2):
+    """Nombres y apellidos: solo letras, espacios, guion o apostrofe. Devuelve (True, texto) o (False, mensaje)."""
+    texto = limpiar_texto(texto)
+    if not texto:
+        return (False, f"Complete el campo: {campo}") if obligatorio else (True, "")
+    if len(texto) < minimo:
+        return False, f"{campo} debe tener al menos {minimo} letras."
+    if len(texto) > maximo:
+        return False, f"{campo} no puede superar {maximo} caracteres."
+    if not _PATRON_NOMBRE.fullmatch(texto):
+        return False, f"{campo} solo puede tener letras, espacios, guion o apóstrofe."
+    return True, texto
+
+
+def validar_telefono(texto, obligatorio=False):
+    """Solo digitos, de 7 a 15."""
+    texto = (texto or "").strip()
+    if not texto:
+        return (False, "Complete el campo: Teléfono") if obligatorio else (True, "")
+    if not (texto.isascii() and texto.isdigit()):
+        return False, "El teléfono solo puede tener números."
+    if not 7 <= len(texto) <= 15:
+        return False, "El teléfono debe tener entre 7 y 15 números."
+    return True, texto
+
+
+def validar_texto_libre(texto, campo, maximo, obligatorio=False):
+    """Textos libres (direccion, observaciones): sin espacios sobrantes en los extremos y con limite de largo."""
+    texto = (texto or "").strip()
+    if not texto:
+        return (False, f"Complete el campo: {campo}") if obligatorio else (True, "")
+    if any(ord(c) < 32 and c not in "\n\r\t" for c in texto):
+        return False, f"{campo} tiene caracteres no válidos."
+    if len(texto) > maximo:
+        return False, f"{campo} no puede superar {maximo} caracteres (tiene {len(texto)})."
+    return True, texto

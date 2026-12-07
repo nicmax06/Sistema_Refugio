@@ -1,22 +1,38 @@
 """Catalogo de alimentos."""
+from Funciones.permisos import exigir_admin
 from Funciones.utilidades import ErrorNegocio, bd, siguiente_codigo
-from Funciones.validaciones import validar_cantidad
+from Funciones.validaciones import clave_texto, limpiar_texto, validar_cantidad
 
 UNIDADES = ("kg", "litros", "unidades")
 CATEGORIAS = ("Cereales", "Lácteos", "Carnes", "Verduras y frutas", "Legumbres",
               "Panadería", "Bebidas", "Otros")
 
 
+def normalizar_categoria(texto):
+    """Evita categorias duplicadas por tildes, mayusculas o espacios ('lacteos ', 'LÁCTEOS' -> 'Lácteos')."""
+    clave = clave_texto(texto)
+    for categoria in CATEGORIAS:
+        if clave_texto(categoria) == clave:
+            return categoria
+    texto = limpiar_texto(texto)
+    return texto[:1].upper() + texto[1:].lower() if texto else ""
+
+
 def _validar(nombre, categoria, unidad, raciones_por_unidad):
-    nombre = (nombre or "").strip()
+    nombre = limpiar_texto(nombre)
     if len(nombre) < 2:
         raise ErrorNegocio("El nombre del alimento debe tener al menos 2 caracteres.")
+    if len(nombre) > 100:
+        raise ErrorNegocio("El nombre del alimento no puede superar 100 caracteres.")
+    categoria = normalizar_categoria(categoria)
+    if categoria not in CATEGORIAS:
+        raise ErrorNegocio("Seleccione una categoría válida.")
     if unidad not in UNIDADES:
         raise ErrorNegocio("Seleccione una unidad válida (kg, litros o unidades).")
     ok, raciones = validar_cantidad(raciones_por_unidad, "Las raciones por unidad")
     if not ok:
         raise ErrorNegocio(raciones)
-    return nombre, (categoria or "Otros"), unidad, raciones
+    return nombre, categoria, unidad, raciones
 
 
 @bd
@@ -34,11 +50,15 @@ def listar_alimentos(cur, busqueda="", categoria=None):
 
 @bd
 def listar_categorias(cur):
-    """Todas las categorias: las de la lista fija mas cualquier otra que exista en la base."""
+    """Todas las categorias (la lista fija mas cualquier otra de la base), sin repetidas."""
     cur.execute("SELECT DISTINCT categoria FROM alimentos")
-    extras = sorted(f["categoria"] for f in cur.fetchall()
-                    if f["categoria"] and f["categoria"] not in CATEGORIAS)
-    return list(CATEGORIAS) + extras
+    conocidas = {clave_texto(c) for c in CATEGORIAS}
+    extras = {}
+    for fila in cur.fetchall():
+        categoria = normalizar_categoria(fila["categoria"] or "")
+        if categoria and clave_texto(categoria) not in conocidas:
+            extras[clave_texto(categoria)] = categoria
+    return list(CATEGORIAS) + sorted(extras.values())
 
 
 @bd
@@ -53,7 +73,8 @@ def obtener_alimento(cur, id_alimento):
 
 
 @bd
-def crear_alimento(cur, nombre, categoria, unidad, raciones_por_unidad):
+def crear_alimento(cur, nombre, categoria, unidad, raciones_por_unidad, usuario=None):
+    exigir_admin(usuario, "modificar el catálogo de alimentos")
     nombre, categoria, unidad, raciones = _validar(nombre, categoria, unidad, raciones_por_unidad)
     cur.execute("SELECT 1 FROM alimentos WHERE nombre = %s", (nombre,))
     if cur.fetchone():
@@ -66,7 +87,8 @@ def crear_alimento(cur, nombre, categoria, unidad, raciones_por_unidad):
 
 
 @bd
-def actualizar_alimento(cur, id_alimento, nombre, categoria, unidad, raciones_por_unidad):
+def actualizar_alimento(cur, id_alimento, nombre, categoria, unidad, raciones_por_unidad, usuario=None):
+    exigir_admin(usuario, "modificar el catálogo de alimentos")
     nombre, categoria, unidad, raciones = _validar(nombre, categoria, unidad, raciones_por_unidad)
     cur.execute("SELECT 1 FROM alimentos WHERE nombre = %s AND id_alimento <> %s",
                 (nombre, id_alimento))

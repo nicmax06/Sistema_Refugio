@@ -2,6 +2,14 @@
 -- BASE DE DATOS NUEVA - SISTEMA DE GESTION DEL ALBERGUE REMAR
 -- Compatible con MySQL 8.0.16 o superior.
 
+-- Instalacion:
+-- 1. Abrir este archivo en MySQL Workbench / DBeaver.
+-- 2. Ejecutar el script completo.
+-- 3. Crear el usuario administrador desde crear_admin.py.
+-- 4. No ejecutar migracion_final.sql, migracion_cambios_2.sql
+--    ni migrar_beneficiarios.py en una instalacion nueva.
+-- ================================================================
+
 CREATE DATABASE albergue_solidario
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
@@ -248,6 +256,26 @@ CREATE TABLE detalle_raciones (
     CONSTRAINT fk_detalle_raciones_inventario
         FOREIGN KEY (id_inventario)
         REFERENCES inventarios (id_inventario)
+        ON DELETE RESTRICT
+) ENGINE = InnoDB;
+
+-- Registra QUE PERSONAS ALOJADAS recibieron cada comida (seleccion con casillas en Raciones).
+CREATE TABLE detalle_beneficiarios_raciones (
+    id_detalle_beneficiario INT AUTO_INCREMENT PRIMARY KEY,
+    id_racion INT NOT NULL,
+    id_beneficiario INT NOT NULL,
+
+    UNIQUE KEY uq_racion_beneficiario (id_racion, id_beneficiario),
+    INDEX idx_dbr_beneficiario (id_beneficiario),
+
+    CONSTRAINT fk_dbr_racion
+        FOREIGN KEY (id_racion)
+        REFERENCES raciones (id_racion)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_dbr_beneficiario
+        FOREIGN KEY (id_beneficiario)
+        REFERENCES beneficiarios (id_beneficiario)
         ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
