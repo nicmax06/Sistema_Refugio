@@ -21,10 +21,9 @@ USE albergue_solidario;
 
 SET FOREIGN_KEY_CHECKS = 1;
 START TRANSACTION;
-
 -- ------------------------------------------------------------
 -- 1. BENEFICIARIOS
--- Incluye alojados, externos, activos y retirados.
+-- Incluye alojados, activos y retirados.
 -- Se conserva el beneficiario que ya estaba registrado.
 -- ------------------------------------------------------------
 
@@ -43,11 +42,11 @@ VALUES
  '9001003','1959-02-11','ALOJADO','70010003','Zona Sur',
  '2026-10-15','ACTIVO','Persona adulta mayor; dato ficticio'),
 ('B-0004','Javier','Soto','López','Pasaporte',
- 'P-9001004','1998-12-21','EXTERNO','70010004','Villa Fátima',
- '2026-11-28','ACTIVO','Beneficiario externo; dato ficticio'),
+ 'P-9001004','1998-12-21','ALOJADO','70010004','Villa Fátima',
+ '2026-11-28','ACTIVO','Beneficiario alojado; dato ficticio'),
 ('B-0005','Ana Lucía','Paredes','Cruz','Carnet de identidad',
- '9001005','2002-06-30','EXTERNO','70010005','Miraflores',
- '2026-12-01','ACTIVO','Beneficiaria externa; dato ficticio'),
+ '9001005','2002-06-30','ALOJADO','70010005','Miraflores',
+ '2026-12-01','ACTIVO','Beneficiaria alojada; dato ficticio'),
 ('B-0006','Pedro Miguel','Choque','Rivera','Carnet de identidad',
  '9001006','1977-01-09','ALOJADO','70010006','Villa Copacabana',
  '2026-09-10','RETIRADO','Registro histórico ficticio')
