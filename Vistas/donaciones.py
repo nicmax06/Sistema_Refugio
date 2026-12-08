@@ -12,7 +12,7 @@ from tkinter import messagebox, ttk
 from Funciones import alimentos, donaciones, donantes
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (clave_texto, fecha_a_texto, limpiar_texto, validar_cantidad,
-                                    validar_fecha)
+                                    validar_cantidad_segun_unidad, validar_fecha, validar_fecha_vencimiento)
 from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, formato_fecha, vaciar_tabla
 
 TIPOS = ("Donación", "Compra")
@@ -92,7 +92,7 @@ class Donaciones(tk.Frame):
         tk.Label(t, text="Productos del ingreso", bg="white", font=("Arial", 12, "bold")).pack(anchor="w", pady=(8, 4))
         producto = tk.Frame(t, bg="white")
         producto.pack(fill="x")
-        textos = ("Categoría*", "Alimento*", "Cantidad*", "Vencimiento (dd/mm/aaaa)", "Costo del lote (Bs.)")
+        textos = ("Categoría*", "Alimento*", "Cantidad*", "Vencimiento* (dd/mm/aaaa)", "Costo del lote (Bs.)")
         for columna, texto in enumerate(textos):
             tk.Label(producto, text=texto, bg="white").grid(row=0, column=columna, sticky="w")
 
@@ -124,8 +124,16 @@ class Donaciones(tk.Frame):
         self.boton_cancelar = tk.Button(acciones_producto, text="Cancelar edición", command=self.salir_edicion)
 
         tk.Label(t, text="El número de lote se asigna automáticamente (L + fecha + número). "
-                         "El costo del lote es obligatorio solo en las compras. El vencimiento puede quedar vacío.",
+                         "El vencimiento y el costo del lote (en compras) son obligatorios.",
                  bg="white", font=("Arial", 9, "italic")).pack(anchor="w", pady=(2, 0))
+        fila_catalogo = tk.Frame(t, bg="white")
+        fila_catalogo.pack(anchor="w")
+        self.lbl_catalogo = tk.Label(fila_catalogo, text="", bg="white", font=("Arial", 9, "italic"))
+        self.lbl_catalogo.pack(side="left")
+        self.boton_catalogo = tk.Button(fila_catalogo, text="Agregar alimento al catálogo…",
+                                        command=lambda: self.controlador.abrir_modulo("Inventario"))
+        self.lbl_ultimo = tk.Label(t, text="", bg="white", font=("Arial", 9, "bold"))
+        self.lbl_ultimo.pack(anchor="w", pady=(2, 0))
 
         marco_tabla, self.tabla_items = crear_tabla(t, [
             ("lote", "Lote (automático)", 150), ("categoria", "Categoría", 130), ("alimento", "Alimento", 190),
@@ -154,6 +162,18 @@ class Donaciones(tk.Frame):
             if self.var_historico.get():
                 self.var_historico.set(False)
                 self.cambio_historico()
+        # historial: el trabajador solo ve las donaciones; el administrador ve todo
+        self.filtro_tipo["values"] = (("Todos",) + TIPOS) if admin else ("Donación",)
+        if not admin or self.filtro_tipo.get() not in self.filtro_tipo["values"]:
+            self.filtro_tipo.set("Todos" if admin else "Donación")
+        # catalogo: el administrador puede abrir Inventario; el trabajador debe pedirlo
+        if admin:
+            self.lbl_catalogo.config(text="¿Falta un alimento?")
+            self.boton_catalogo.pack(side="left", padx=(6, 0))
+        else:
+            self.boton_catalogo.pack_forget()
+            self.lbl_catalogo.config(
+                text="Si falta un alimento, pida al administrador que lo agregue en Inventario → Catálogo.")
 
     # ---------- fecha ----------
     def poner_fecha_hoy(self):
@@ -231,7 +251,8 @@ class Donaciones(tk.Frame):
         telefono.grid(row=5, column=0, sticky="ew", pady=(2, 12))
 
         def guardar():
-            correcto, resultado = donantes.crear_donante(nombre.get(), tipo.get(), telefono.get())
+            correcto, resultado = donantes.crear_donante(nombre.get(), tipo.get(), telefono.get(),
+                                                       usuario=self.controlador.usuario)
             if correcto:
                 self.cargar_origenes(seleccionar=resultado)
                 ventana.destroy()
@@ -286,16 +307,13 @@ class Donaciones(tk.Frame):
         if not datos["unidad"]:
             messagebox.showwarning("Dato inválido", "El alimento no tiene unidad. Corrija el catálogo.")
             return
-        correcto, cantidad = validar_cantidad(self.cantidad.get(), "La cantidad")
+        correcto, cantidad = validar_cantidad_segun_unidad(self.cantidad.get(), datos["unidad"], "La cantidad")
         if not correcto:
             messagebox.showwarning("Dato inválido", cantidad)
             return
-        correcto, vence = validar_fecha(self.vencimiento.get(), "El vencimiento", obligatoria=False)
+        correcto, vence = validar_fecha_vencimiento(self.vencimiento.get())
         if not correcto:
             messagebox.showwarning("Dato inválido", vence)
-            return
-        if vence is not None and vence < date.today():
-            messagebox.showwarning("Producto vencido", "El vencimiento no puede ser anterior a hoy.")
             return
         costo = None
         if self.es_compra():
@@ -438,8 +456,10 @@ class Donaciones(tk.Frame):
             "COMPRA" if self.es_compra() else "DONACION", id_donante, fecha,
             self.observaciones.get(), lista, usuario=self.controlador.usuario, motivo_historico=motivo)
         if correcto:
-            # sin aviso de exito: se limpia la pantalla y el historial se actualiza
+            # sin ventana de exito: se limpia la pantalla, el historial se actualiza y queda un aviso pasivo
+            lotes = ", ".join(f"{nombre}: {lote}" for nombre, lote in resultado["lotes"])
             self.limpiar_todo()
+            self.lbl_ultimo.config(text=f"Último ingreso registrado: {resultado['codigo']} · lotes → {lotes}")
             self.cargar_historial()
         else:
             messagebox.showerror("Error", resultado)
@@ -450,19 +470,28 @@ class Donaciones(tk.Frame):
         filtros = tk.Frame(t, bg="white")
         filtros.pack(fill="x", pady=(0, 8))
         tk.Label(filtros, text="Buscar por código o nombre", bg="white").pack(side="left")
-        self.busqueda = tk.Entry(filtros, width=28)
-        self.busqueda.pack(side="left", padx=(8, 20))
+        self.busqueda = tk.Entry(filtros, width=22)
+        self.busqueda.pack(side="left", padx=(8, 16))
         self.busqueda.bind("<KeyRelease>", lambda e: self.cargar_historial())
         tk.Label(filtros, text="Tipo", bg="white").pack(side="left")
-        self.filtro_tipo = ttk.Combobox(filtros, values=("Todos",) + TIPOS, state="readonly", width=12)
+        self.filtro_tipo = ttk.Combobox(filtros, values=("Todos",) + TIPOS, state="readonly", width=11)
         self.filtro_tipo.set("Todos")
-        self.filtro_tipo.pack(side="left", padx=8)
+        self.filtro_tipo.pack(side="left", padx=(6, 16))
         self.filtro_tipo.bind("<<ComboboxSelected>>", lambda e: self.cargar_historial())
+        tk.Label(filtros, text="Desde", bg="white").pack(side="left")
+        self.hist_desde = formato_fecha(tk.Entry(filtros, width=11))
+        self.hist_desde.pack(side="left", padx=(6, 10))
+        self.hist_desde.bind("<KeyRelease>", self.fecha_historial_escrita)
+        tk.Label(filtros, text="Hasta", bg="white").pack(side="left")
+        self.hist_hasta = formato_fecha(tk.Entry(filtros, width=11))
+        self.hist_hasta.pack(side="left", padx=(6, 10))
+        self.hist_hasta.bind("<KeyRelease>", self.fecha_historial_escrita)
+        tk.Button(filtros, text="Limpiar filtros", command=self.limpiar_filtros_historial).pack(side="left", padx=6)
 
         marco_tabla, self.tabla_historial = crear_tabla(t, [
-            ("codigo", "Código", 100), ("fecha", "Fecha", 100), ("tipo", "Tipo", 100),
-            ("origen", "Donante", 240), ("productos", "Productos", 90),
-            ("costo", "Costo total (Bs.)", 120)], altura=9)
+            ("codigo", "Código", 90), ("fecha", "Fecha", 90), ("tipo", "Tipo", 80),
+            ("origen", "Donante", 200), ("productos", "Productos", 80), ("costo", "Costo total (Bs.)", 110),
+            ("observaciones", "Observaciones / constancia", 330)], altura=9)
         marco_tabla.pack(fill="both", expand=True)
         self.tabla_historial.bind("<<TreeviewSelect>>", self.mostrar_detalle)
 
@@ -472,9 +501,34 @@ class Donaciones(tk.Frame):
             ("unidad", "Unidad", 70), ("vence", "Vencimiento", 120), ("costo", "Costo del lote (Bs.)", 140)], altura=5)
         marco_detalle.pack(fill="both", expand=True)
 
+    def fecha_historial_escrita(self, evento):
+        """Filtra por fecha solo cuando el campo esta vacio o completo (dd/mm/aaaa)."""
+        texto = evento.widget.get()
+        if texto == "" or len(texto) == 10:
+            self.cargar_historial()
+
+    def limpiar_filtros_historial(self):
+        self.busqueda.delete(0, tk.END)
+        self.hist_desde.delete(0, tk.END)
+        self.hist_hasta.delete(0, tk.END)
+        self.filtro_tipo.set("Todos" if es_admin(self.controlador.usuario) else "Donación")
+        self.cargar_historial()
+
     def cargar_historial(self):
+        correcto, desde = validar_fecha(self.hist_desde.get(), "La fecha «Desde»", obligatoria=False)
+        if not correcto:
+            messagebox.showwarning("Dato inválido", desde)
+            return
+        correcto, hasta = validar_fecha(self.hist_hasta.get(), "La fecha «Hasta»", obligatoria=False)
+        if not correcto:
+            messagebox.showwarning("Dato inválido", hasta)
+            return
+        if desde and hasta and desde > hasta:
+            messagebox.showwarning("Dato inválido", "La fecha «Desde» no puede ser mayor que «Hasta».")
+            return
         tipo = {"Donación": "DONACION", "Compra": "COMPRA"}.get(self.filtro_tipo.get())
-        correcto, filas = donaciones.listar_ingresos(tipo, self.busqueda.get())
+        correcto, filas = donaciones.listar_ingresos(tipo, self.busqueda.get(), desde, hasta,
+                                                     usuario=self.controlador.usuario)
         if not correcto:
             messagebox.showerror("Error", filas)
             return
@@ -483,13 +537,14 @@ class Donaciones(tk.Frame):
         for f in filas:
             self.tabla_historial.insert("", tk.END, iid=str(f["id_donacion"]), values=(
                 f["codigo"], fecha_texto(f["fecha"]), "Donación" if f["tipo"] == "DONACION" else "Compra",
-                f["origen"], f["productos"], "" if f["costo"] is None else f"{f['costo']:.2f}"))
+                f["origen"], f["productos"], "" if f["costo"] is None else f"{f['costo']:.2f}",
+                f["observaciones"] or ""))
 
     def mostrar_detalle(self, evento=None):
         seleccion = self.tabla_historial.selection()
         if not seleccion:
             return
-        correcto, filas = donaciones.detalle_ingreso(int(seleccion[0]))
+        correcto, filas = donaciones.detalle_ingreso(int(seleccion[0]), usuario=self.controlador.usuario)
         if not correcto:
             messagebox.showerror("Error", filas)
             return

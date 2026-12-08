@@ -14,28 +14,34 @@ def validar_documento(tipo, numero):
     numero = (numero or "").strip().upper().replace(" ", "").replace("-", "")
     if not numero:
         return False, "Ingrese el número de documento."
-    tipo = (tipo or "").lower()
+    tipo = (tipo or "").strip().lower()
     if "carnet" in tipo:
-        if not re.fullmatch(r"\d{5,10}([A-Z]{2})?", numero):
+        if not re.fullmatch(r"[0-9]{5,10}([A-Z]{2})?", numero):
             return False, ("El carnet debe tener de 5 a 10 números y, si corresponde, 2 letras al "
                            "final (extensión). Ejemplos: 1234567 o 1234567LP")
     elif "pasaporte" in tipo:
         if not re.fullmatch(r"[A-Z0-9]{5,15}", numero):
             return False, "El pasaporte debe tener de 5 a 15 letras o números, sin símbolos."
-    else:
+    elif tipo == "otro":
         if not re.fullmatch(r"[A-Z0-9]{3,20}", numero):
             return False, "El documento debe tener de 3 a 20 letras o números, sin símbolos."
+    else:
+        return False, "Seleccione un tipo de documento válido."
     return True, numero
 
 
 # ---------------- numeros ----------------
 MAXIMO_DECIMAL = Decimal("99999999.99")      # limite de las columnas DECIMAL(10, 2)
+_PATRON_DECIMAL = re.compile(r"(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)")
 
 
 def validar_cantidad(texto, nombre="La cantidad", permitir_cero=False):
     """Acepta decimales con punto o coma. Devuelve (True, Decimal) o (False, mensaje)."""
+    texto = str(texto).strip()
+    if not _PATRON_DECIMAL.fullmatch(texto):
+        return False, f"{nombre} debe ser un número (use punto o coma decimal)."
     try:
-        valor = Decimal(str(texto).strip().replace(",", "."))
+        valor = Decimal(texto.replace(",", "."))
     except (InvalidOperation, ValueError):
         return False, f"{nombre} debe ser un número."
     if not valor.is_finite():
@@ -44,7 +50,16 @@ def validar_cantidad(texto, nombre="La cantidad", permitir_cero=False):
         return False, f"{nombre} debe ser mayor que 0."
     if valor > MAXIMO_DECIMAL:
         return False, f"{nombre} supera el máximo permitido ({MAXIMO_DECIMAL})."
-    return True, valor.quantize(Decimal("0.01"))
+    try:
+        redondeado = valor.quantize(Decimal("0.01"))
+    except InvalidOperation:
+        return False, f"{nombre} admite como máximo dos decimales."
+    if valor != redondeado:
+        return False, f"{nombre} admite como máximo dos decimales."
+    valor = redondeado
+    if valor == 0 and not permitir_cero:
+        return False, f"{nombre} debe ser como mínimo 0.01."
+    return True, valor
 
 
 def validar_entero(texto, nombre="El valor", minimo=0, maximo=1_000_000):
@@ -53,7 +68,10 @@ def validar_entero(texto, nombre="El valor", minimo=0, maximo=1_000_000):
         texto = "0"
     if not (texto.isascii() and texto.isdigit()):
         return False, f"{nombre} debe ser un número entero (sin letras ni signos)."
-    valor = int(texto)
+    try:
+        valor = int(texto)
+    except ValueError:
+        return False, f"{nombre} no puede superar {maximo}."
     if valor < minimo:
         return False, f"{nombre} debe ser como mínimo {minimo}."
     if valor > maximo:
@@ -122,6 +140,42 @@ def formatear_fecha(texto, previo=""):
         resultado += "/"
     resultado += digitos[4:8]
     return resultado
+
+
+VENCIMIENTO_MAX_ANIOS = 15    # un vencimiento mas lejano que esto no es razonable
+
+
+def sumar_anios(fecha, anios):
+    try:
+        return fecha.replace(year=fecha.year + anios)
+    except ValueError:                      # 29 de febrero
+        return fecha.replace(year=fecha.year + anios, day=28)
+
+
+def validar_fecha_vencimiento(texto):
+    """Vencimiento obligatorio: fecha real, no anterior a hoy y no mayor a 15 anios."""
+    texto = (texto or "").strip()
+    if not texto:
+        return False, "Complete el campo: El vencimiento."
+    if len(texto) != 10:
+        return False, "El vencimiento debe tener el formato dd/mm/aaaa (ejemplo: 25/12/2027)."
+    correcto, fecha = validar_fecha(texto, "El vencimiento")
+    if not correcto:
+        return False, fecha
+    hoy = date.today()
+    if fecha < hoy:
+        return False, "El vencimiento no puede ser anterior a hoy."
+    if fecha > sumar_anios(hoy, VENCIMIENTO_MAX_ANIOS):
+        return False, f"El vencimiento es demasiado lejano (máximo {VENCIMIENTO_MAX_ANIOS} años)."
+    return True, fecha
+
+
+def validar_cantidad_segun_unidad(texto, unidad, nombre="La cantidad"):
+    """Cantidad mayor que 0. Los alimentos en 'unidades' se cuentan de a uno (enteros); kg y litros admiten decimales."""
+    correcto, valor = validar_cantidad(texto, nombre)
+    if correcto and unidad == "unidades" and valor != valor.to_integral_value():
+        return False, f"{nombre} de un alimento en unidades debe ser un número entero."
+    return correcto, valor
 
 
 # ---------------- edad ----------------

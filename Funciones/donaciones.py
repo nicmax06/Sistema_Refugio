@@ -7,8 +7,9 @@ from decimal import Decimal
 
 from Funciones.donantes import obtener_id_donante_albergue
 from Funciones.permisos import es_admin, exigir_sesion
-from Funciones.utilidades import ErrorNegocio, bd, obtener_id_comedor, siguiente_codigo
-from Funciones.validaciones import MAXIMO_DECIMAL, limpiar_texto
+from Funciones.utilidades import ErrorNegocio, bd, insertar_con_codigo, obtener_id_comedor
+from Funciones.validaciones import (MAXIMO_DECIMAL, VENCIMIENTO_MAX_ANIOS, limpiar_texto, sumar_anios,
+                                    validar_cantidad_segun_unidad)
 
 TIPOS_INGRESO = ("DONACION", "COMPRA")
 
@@ -55,7 +56,9 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
       - La fecha es la de HOY. Solo el administrador puede registrar ingresos con otra fecha (historicos),
         y debe escribir un motivo, que queda como constancia en las observaciones.
       - Las COMPRAS solo las registra el administrador, el donante es el propio albergue y cada lote lleva costo.
-      - Todo se guarda en una transaccion: si algo falla, no queda nada a medias."""
+      - Cada producto forma un lote nuevo (L + fecha + secuencia) y suma al inventario.
+      - Todo se guarda en una transaccion: si algo falla, no queda nada a medias.
+    Devuelve {"codigo": ..., "lotes": [(alimento, lote), ...]}."""
     exigir_sesion(usuario)
     if tipo_ingreso not in TIPOS_INGRESO:
         raise ErrorNegocio("El tipo de ingreso debe ser donación o compra.")
@@ -80,10 +83,15 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
 
     if es_compra:
         id_donante = obtener_id_donante_albergue(cur)          # compra propia del albergue
-    elif not id_donante:
-        raise ErrorNegocio("Seleccione el donante.")
+    else:
+        if not id_donante:
+            raise ErrorNegocio("Seleccione el donante.")
+        cur.execute("SELECT 1 FROM donantes WHERE id_donante = %s", (id_donante,))
+        if cur.fetchone() is None:
+            raise ErrorNegocio("El donante seleccionado ya no existe.")
 
     # validar todos los productos antes de guardar nada
+    limite_vencimiento = sumar_anios(date.today(), VENCIMIENTO_MAX_ANIOS)
     productos = []
     for item in items:
         cur.execute("SELECT nombre, categoria, unidad FROM alimentos WHERE id_alimento = %s", (item["id_alimento"],))
@@ -92,14 +100,17 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
             raise ErrorNegocio("Uno de los alimentos ya no existe en el catálogo.")
         if not alimento["categoria"] or not alimento["unidad"]:
             raise ErrorNegocio(f"El alimento {alimento['nombre']} no tiene categoría o unidad.")
-        cantidad = Decimal(item["cantidad"]).quantize(Decimal("0.01"))
-        if cantidad <= 0:
-            raise ErrorNegocio("Todas las cantidades deben ser mayores que 0.")
-        if cantidad > MAXIMO_DECIMAL:
-            raise ErrorNegocio("Una cantidad supera el máximo permitido.")
+        correcto, cantidad = validar_cantidad_segun_unidad(
+            item["cantidad"], alimento["unidad"], f"La cantidad de {alimento['nombre']}")
+        if not correcto:
+            raise ErrorNegocio(cantidad)
         vence = item["vencimiento"]
-        if vence is not None and vence < date.today():
+        if vence is None:
+            raise ErrorNegocio(f"Falta el vencimiento de {alimento['nombre']}.")
+        if vence < date.today():
             raise ErrorNegocio("No se puede ingresar un producto que ya está vencido.")
+        if vence > limite_vencimiento:
+            raise ErrorNegocio(f"El vencimiento de {alimento['nombre']} es demasiado lejano.")
         costo = None
         if es_compra:
             if item.get("costo") is None:
@@ -107,55 +118,72 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
             costo = Decimal(item["costo"]).quantize(Decimal("0.01"))
             if costo < 0 or costo > MAXIMO_DECIMAL:
                 raise ErrorNegocio("El costo de un lote no es válido (no puede ser negativo).")
-        productos.append((item["id_alimento"], cantidad, vence, costo))
+        productos.append((item["id_alimento"], alimento["nombre"], cantidad, vence, costo))
 
-    costos = [p[3] for p in productos if p[3] is not None]
-    costo_total = sum(costos, Decimal("0")) if es_compra else None   # suma automatica de los lotes
+    costo_total = sum((p[4] for p in productos), Decimal("0")) if es_compra else None   # suma automatica de lotes
     if costo_total is not None and costo_total > MAXIMO_DECIMAL:
         raise ErrorNegocio("El costo total supera el máximo permitido.")
 
     id_comedor = obtener_id_comedor(cur)
-    codigo = siguiente_codigo(cur, "donaciones", "id_donacion", "ING")
-    cur.execute(
-        "INSERT INTO donaciones (codigo, id_donante, id_comedor, fecha_donacion, observaciones, "
-        "tipo_ingreso, costo_total) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-        (codigo, id_donante, id_comedor, fecha, observaciones or None, tipo_ingreso, costo_total))
-    id_donacion = cur.lastrowid
+    id_donacion, codigo = insertar_con_codigo(
+        cur, "donaciones", "id_donacion", "ING",
+        ("id_donante", "id_comedor", "fecha_donacion", "observaciones", "tipo_ingreso", "costo_total"),
+        (id_donante, id_comedor, fecha, observaciones or None, tipo_ingreso, costo_total))
 
-    for id_alimento, cantidad, vence, costo in productos:
+    lotes_asignados = []
+    for id_alimento, nombre, cantidad, vence, costo in productos:
+        # se bloquea el alimento para que dos ingresos simultaneos no reciban el mismo numero de lote
+        cur.execute("SELECT id_alimento FROM alimentos WHERE id_alimento = %s FOR UPDATE", (id_alimento,))
+        if cur.fetchone() is None:
+            raise ErrorNegocio("Uno de los alimentos ya no existe en el catálogo.")
         lote = _siguiente_lote(cur, id_comedor, id_alimento, fecha)
-        cur.execute(
-            "INSERT INTO inventarios (codigo, id_comedor, id_alimento, lote, cantidad, "
-            "fecha_vencimiento) VALUES (%s, %s, %s, %s, %s, %s)",
-            (siguiente_codigo(cur, "inventarios", "id_inventario", "INV"),
-             id_comedor, id_alimento, lote, cantidad, vence))
-        cur.execute(
-            "INSERT INTO detalle_donaciones (codigo, id_donacion, id_alimento, lote, cantidad, "
-            "fecha_vencimiento, costo_lote) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            (siguiente_codigo(cur, "detalle_donaciones", "id_detalle", "DET"),
-             id_donacion, id_alimento, lote, cantidad, vence, costo))
-    return codigo
+        insertar_con_codigo(cur, "inventarios", "id_inventario", "INV",
+                            ("id_comedor", "id_alimento", "lote", "cantidad", "fecha_vencimiento"),
+                            (id_comedor, id_alimento, lote, cantidad, vence))
+        insertar_con_codigo(cur, "detalle_donaciones", "id_detalle", "DET",
+                            ("id_donacion", "id_alimento", "lote", "cantidad", "fecha_vencimiento", "costo_lote"),
+                            (id_donacion, id_alimento, lote, cantidad, vence, costo))
+        lotes_asignados.append((nombre, lote))
+    return {"codigo": codigo, "lotes": lotes_asignados}
 
 
 # ---------------- consultas ----------------
 @bd
-def listar_ingresos(cur, tipo=None, busqueda=""):
-    texto = f"%{(busqueda or '').strip()}%"
-    condicion = "AND d.tipo_ingreso = %s" if tipo else ""
-    parametros = [texto, texto] + ([tipo] if tipo else [])
+def listar_ingresos(cur, tipo=None, busqueda="", desde=None, hasta=None, usuario=None):
+    """Historial de ingresos. El trabajador solo ve las donaciones; el administrador ve todo."""
+    texto = f"%{limpiar_texto(busqueda)}%"
+    if not es_admin(usuario):
+        tipo = "DONACION"
+    condiciones, parametros = ["(d.codigo LIKE %s OR dn.nombre LIKE %s)"], [texto, texto]
+    if tipo:
+        condiciones.append("d.tipo_ingreso = %s")
+        parametros.append(tipo)
+    if desde:
+        condiciones.append("d.fecha_donacion >= %s")
+        parametros.append(desde)
+    if hasta:
+        condiciones.append("d.fecha_donacion <= %s")
+        parametros.append(hasta)
     cur.execute(
         "SELECT d.id_donacion, d.codigo, d.fecha_donacion AS fecha, d.tipo_ingreso AS tipo, "
-        "dn.nombre AS origen, COUNT(dd.id_detalle) AS productos, d.costo_total AS costo "
+        "dn.nombre AS origen, COUNT(dd.id_detalle) AS productos, d.costo_total AS costo, "
+        "d.observaciones AS observaciones "
         "FROM donaciones d JOIN donantes dn ON dn.id_donante = d.id_donante "
         "LEFT JOIN detalle_donaciones dd ON dd.id_donacion = d.id_donacion "
-        f"WHERE (d.codigo LIKE %s OR dn.nombre LIKE %s) {condicion} "
-        "GROUP BY d.id_donacion, d.codigo, d.fecha_donacion, d.tipo_ingreso, dn.nombre, d.costo_total "
+        f"WHERE {' AND '.join(condiciones)} "
+        "GROUP BY d.id_donacion, d.codigo, d.fecha_donacion, d.tipo_ingreso, dn.nombre, d.costo_total, d.observaciones "
         "ORDER BY d.fecha_donacion DESC, d.id_donacion DESC", tuple(parametros))
     return cur.fetchall()
 
 
 @bd
-def detalle_ingreso(cur, id_donacion):
+def detalle_ingreso(cur, id_donacion, usuario=None):
+    cur.execute("SELECT tipo_ingreso FROM donaciones WHERE id_donacion = %s", (id_donacion,))
+    fila = cur.fetchone()
+    if fila is None:
+        raise ErrorNegocio("No se encontró el ingreso seleccionado.")
+    if fila["tipo_ingreso"] == "COMPRA" and not es_admin(usuario):
+        raise ErrorNegocio("Solo el administrador puede ver las compras.")
     cur.execute(
         "SELECT a.nombre AS alimento, a.categoria, dd.lote, dd.cantidad, a.unidad, "
         "dd.fecha_vencimiento, dd.costo_lote AS costo "

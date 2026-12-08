@@ -3,7 +3,10 @@ from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from Funciones.validaciones import validar_documento, validar_fecha_nacimiento
+from Funciones.beneficiarios import ESTADOS_FILTRO
+from Funciones.permisos import es_admin
+from Funciones.validaciones import (validar_documento, validar_fecha_nacimiento, validar_nombre,
+                                    validar_telefono, validar_texto_libre)
 from Vistas.componentes import formato_fecha
 
 # Importa las funciones necesarias para que la vista trabaje con MySQL
@@ -202,8 +205,19 @@ class Beneficiarios(tk.Frame):
         ).pack(anchor="w")
 
         self.busqueda = tk.Entry(self.lista)
-        self.busqueda.pack(fill="x", pady=(5, 15))
+        self.busqueda.pack(fill="x", pady=(5, 8))
         self.busqueda.bind("<KeyRelease>", self.cargar_lista)
+
+        # Filtro por estado: Activos / Inactivos (retirados) / Todos
+        fila_filtro = tk.Frame(self.lista, bg="white")
+        fila_filtro.pack(anchor="w", pady=(0, 10))
+        tk.Label(fila_filtro, text="Mostrar:", bg="white").pack(side="left")
+        self.filtro_estado = ttk.Combobox(
+            fila_filtro, values=tuple(ESTADOS_FILTRO), state="readonly", width=12
+        )
+        self.filtro_estado.set("Activos")
+        self.filtro_estado.pack(side="left", padx=8)
+        self.filtro_estado.bind("<<ComboboxSelected>>", self.cargar_lista)
 
         # Tabla que muestra solo codigo, nombre, documento y estado
         self.tabla = ttk.Treeview(
@@ -234,24 +248,34 @@ class Beneficiarios(tk.Frame):
             pady=8
         ).grid(row=0, column=0)
 
-        tk.Button(
+        # Retirar = baja logica (no se borra nada); solo el administrador
+        self.boton_retirar = tk.Button(
             botones_lista,
-            text="Eliminar",
+            text="Retirar",
             command=self.eliminar_seleccionado,
             padx=20,
             pady=8
-        ).grid(row=0, column=1, padx=(15, 0))
+        )
+        self.boton_retirar.grid(row=0, column=1, padx=(15, 0))
 
-        tk.Button(
+        self.boton_reactivar = tk.Button(
             botones_lista,
             text="Reactivar",
             command=self.reactivar_seleccionado,
             padx=20,
             pady=8
-        ).grid(row=0, column=2, padx=(15, 0))
+        )
+        self.boton_reactivar.grid(row=0, column=2, padx=(15, 0))
+
+    # Retirar y reactivar son solo del administrador (la funcion tambien lo comprueba)
+    def aplicar_permisos(self):
+        estado = "normal" if es_admin(getattr(self.controlador, "usuario", None)) else "disabled"
+        self.boton_retirar.config(state=estado)
+        self.boton_reactivar.config(state=estado)
 
     # Se llama cada vez que App muestra esta pantalla
     def al_mostrar(self):
+        self.aplicar_permisos()
         self.cargar_lista()
 
     # Regresa al panel principal cuando existe un controlador
@@ -311,7 +335,7 @@ class Beneficiarios(tk.Frame):
     # Consulta la base y actualiza las filas visibles de la tabla
     def cargar_lista(self, event=None):
         correcto, resultado = obtener_beneficiarios(
-            self.busqueda.get().strip(), None      # None = todos (el filtro Activos/Inactivos queda pendiente)
+            self.busqueda.get().strip(), ESTADOS_FILTRO.get(self.filtro_estado.get())
         )
 
         if not correcto:
@@ -458,6 +482,29 @@ class Beneficiarios(tk.Frame):
             messagebox.showwarning("Documento inválido", documento)
             return
         datos = datos[:4] + (documento,) + datos[5:]
+
+        # Validaciones de texto (la funcion de negocio las repite): nombres, telefono, direccion, observaciones
+        for indice, campo, obligatorio, maximo in (
+            (0, "Los nombres", True, 80),
+            (1, "El apellido paterno", True, 60),
+            (2, "El apellido materno", False, 60),
+        ):
+            texto_ok, texto = validar_nombre(datos[indice], campo, obligatorio, maximo)
+            if not texto_ok:
+                messagebox.showwarning("Dato inválido", texto)
+                return
+            datos = datos[:indice] + (texto,) + datos[indice + 1:]
+        telefono_ok, telefono = validar_telefono(datos[7])
+        if not telefono_ok:
+            messagebox.showwarning("Teléfono inválido", telefono)
+            return
+        datos = datos[:7] + (telefono,) + datos[8:]
+        for indice, campo in ((8, "La dirección"), (9, "Las observaciones")):
+            texto_ok, texto = validar_texto_libre(datos[indice], campo, 200)
+            if not texto_ok:
+                messagebox.showwarning("Dato inválido", texto)
+                return
+            datos = datos[:indice] + (texto,) + datos[indice + 1:]
 
         if datos[7] and (not datos[7].isdigit() or len(datos[7]) < 7):
             messagebox.showwarning(

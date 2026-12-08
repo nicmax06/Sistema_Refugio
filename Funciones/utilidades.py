@@ -7,6 +7,7 @@
 Asi todas las funciones responden igual que las de beneficiarios: (correcto, dato_o_error).
 """
 import functools
+import uuid
 
 from mysql.connector import Error
 
@@ -71,3 +72,22 @@ def obtener_id_comedor(cur):
     if fila is None:
         raise ErrorNegocio("No hay un comedor registrado. Ejecute migracion_final.sql.")
     return fila["id_comedor"]
+
+
+def insertar_con_codigo(cur, tabla, columna_id, prefijo, columnas, valores):
+    """Inserta un registro con CODIGO AUTOMATICO UNICO (ejemplo: ING-0007).
+    Se inserta con un codigo temporal y luego se reemplaza por PREFIJO-id: como el id es unico, dos personas que guardan
+    al mismo tiempo nunca obtienen el mismo codigo. Devuelve (id, codigo)."""
+    marcas = ", ".join(["%s"] * (len(columnas) + 1))
+    cur.execute(f"INSERT INTO {tabla} (codigo, {', '.join(columnas)}) VALUES ({marcas})",
+                (f"TMP-{uuid.uuid4().hex[:12]}",) + tuple(valores))
+    nuevo_id = cur.lastrowid
+    codigo = f"{prefijo}-{nuevo_id:04d}"
+    try:
+        cur.execute(f"UPDATE {tabla} SET codigo = %s WHERE {columna_id} = %s", (codigo, nuevo_id))
+    except Error as error:
+        if getattr(error, "errno", None) != 1062:
+            raise
+        codigo = f"{prefijo}-{nuevo_id}-{uuid.uuid4().hex[:3]}"      # ya existia un codigo igual (datos antiguos)
+        cur.execute(f"UPDATE {tabla} SET codigo = %s WHERE {columna_id} = %s", (codigo, nuevo_id))
+    return nuevo_id, codigo

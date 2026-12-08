@@ -16,7 +16,7 @@ class Login(tk.Frame):
         caja = ctk.CTkFrame(self, fg_color= "#C0E765", corner_radius=10, border_width=4, border_color="#487A61" )
         caja.place(relx=0.5, rely=0.45, anchor="center")
 
-        tk.Label(caja, text="Albergue Solidario", bg="#C0E765",
+        tk.Label(caja, text="Albergue y Comedor \n REMAR", bg="#C0E765",
 
                  font=("Segoe UI", 18, "bold")).pack(pady=(25, 25))
 

@@ -1,10 +1,13 @@
 """Menu principal. Solo dibuja; los numeros vienen de obtener_datos()."""
 import tkinter as tk
-import customtkinter as ctk
-from Funciones.ocupaciones import cupos
 
+from Funciones import inventarios, raciones
+from Funciones.ocupaciones import cupos
+from Funciones.permisos import MODULOS_SOLO_ADMIN, es_admin, nombre_rol
+
+# "Reportes" y "Usuarios" solo se muestran al administrador (ver MODULOS_SOLO_ADMIN)
 MODULOS = ["Beneficiarios", "Habitaciones y camas", "Ocupación", "Inventario",
-           "Donaciones", "Raciones", "Reportes"]
+           "Ingresos de alimentos", "Raciones", "Reportes", "Usuarios"]
 
 COLORES = {
     "fondo": "#FAF8F5",
@@ -19,8 +22,6 @@ COLORES = {
     "boton_hover": "#F0EBE3",
     "salir_hover": "#FDECEC",
     "salir_texto": "#B84A4A",
-    "opcion1" : "#C0E765",
-    "opcion2" : "#487A61"
 }
 
 
@@ -60,17 +61,13 @@ class Principal(tk.Frame):
         btn_salir.bind("<Leave>", lambda e: btn_salir.config(bg=COLORES["tarjeta"]))
 
         tk.Frame(self, bg=COLORES["borde"], height=1).pack(fill="x")
-        
-        opcion = tk.Frame(self, bg=COLORES["opcion1"], width=200)
-        opcion.pack(fill="both", side="left")
-        opcion.pack_propagate(False)
 
         cuerpo = tk.Frame(self, bg=COLORES["fondo"])
         cuerpo.pack(fill="both", expand=True, padx=24, pady=(14, 10))
 
-        tk.Label(cuerpo, text="Albergue Solidario", bg=COLORES["fondo"], fg=COLORES["titulo"],
-                 font=("Segoe UI", 20, "bold"), anchor="w").pack(fill="x")
-        tk.Label(cuerpo, text="Sistema de Gestión de Albergues y Comedores Comunitarios",
+        tk.Label(cuerpo, text="Albergue y Comedor REMAR", bg=COLORES["fondo"], fg=COLORES["titulo"],
+                 font=("Courier New", 20, "bold"), anchor="w").pack(fill="x")
+        tk.Label(cuerpo, text="Sistema de Gestión de Albergues Transitorios y Comedores Comunitarios",
                  bg=COLORES["fondo"], fg=COLORES["subtitulo"], anchor="w").pack(fill="x", pady=(0, 10))
 
         camas = tk.Frame(cuerpo, bg=COLORES["tarjeta"], highlightbackground=COLORES["borde"], highlightthickness=1)
@@ -102,34 +99,33 @@ class Principal(tk.Frame):
         self.v_venc, self.d_venc = self._tarjeta(otras, "Alimentos por vencer (30 días)", 0, COLORES["ambar"])
         self.v_rac, self.d_rac = self._tarjeta(otras, "Raciones entregadas hoy", 1, COLORES["acento"])
 
-        tk.Label(opcion, text="Módulos", bg=COLORES["opcion1"], fg=COLORES["titulo"],
-                 font=("Arial", 18, "bold"), anchor="w").pack(fill="x", pady=(14, 6))
-        grilla = tk.Frame(opcion, bg=COLORES["opcion1"])
+        tk.Label(cuerpo, text="Módulos", bg=COLORES["fondo"], fg=COLORES["titulo"],
+                 font=("Arial", 12, "bold"), anchor="w").pack(fill="x", pady=(14, 6))
+        grilla = tk.Frame(cuerpo, bg=COLORES["fondo"])
         grilla.pack(fill="x")
         for c in range(4):
-            grilla.columnconfigure(c, weight=0, uniform="modulo")
+            grilla.columnconfigure(c, weight=1, uniform="modulo")
+        self.botones_modulo = {}
         for i, nombre in enumerate(MODULOS):
-            btn = ctk.CTkButton(
+            btn = tk.Button(
                 grilla,
-                text=f"{nombre} ",
+                text=f"{nombre} →",
                 anchor="w",
-                corner_radius=10,
-                border_color="#9FE969",
-                
-                
-                border_width=1,
-                
-                fg_color=COLORES["opcion1"],
-                text_color=COLORES["titulo"],
-                hover_color=COLORES["opcion2"],
-                
-                font=("Arial", 15, "bold"),
+                padx=12,
+                relief="solid",
+                bd=1,
+                bg=COLORES["boton"],
+                fg=COLORES["titulo"],
+                activebackground=COLORES["boton_hover"],
+                activeforeground=COLORES["titulo"],
+                font=("Arial", 10, "bold"),
                 cursor="hand2",
                 command=lambda n=nombre: self.controlador.abrir_modulo(n),
             )
-            btn.grid(row=i // 1, column=i % 1, sticky="ew", padx=6, pady=6, ipady=14)
-            btn.bind("<Enter>", lambda e, b=btn: b.configure(fg_color=COLORES["opcion2"], text_color="white"))
-            btn.bind("<Leave>", lambda e, b=btn: b.configure(fg_color=COLORES["opcion1"], text_color = COLORES["titulo"]))
+            btn.grid(row=i // 4, column=i % 4, sticky="nsew", padx=6, pady=6, ipady=14)
+            self.botones_modulo[nombre] = btn
+            btn.bind("<Enter>", lambda e, b=btn: b.config(bg=COLORES["boton_hover"]))
+            btn.bind("<Leave>", lambda e, b=btn: b.config(bg=COLORES["boton"]))
 
     def _dato(self, padre, columna, titulo, color_valor):
         marco = tk.Frame(padre, bg=COLORES["tarjeta"])
@@ -154,18 +150,29 @@ class Principal(tk.Frame):
 
     def obtener_datos(self):
         cupos_camas = cupos()
+        correcto, por_vencer = inventarios.contar_por_vencer(30)
+        correcto_hoy, raciones_hoy = raciones.entregadas_hoy()
         return {
             "capacidad_maxima": cupos_camas["capacidad_maxima"],
             "total_camas": cupos_camas["total_camas"],
             "camas_ocupadas": cupos_camas["camas_ocupadas"],
             "camas_disponibles": cupos_camas["camas_disponibles"],
-            "por_vencer": 0,
-            "raciones_hoy": 0,
+            "por_vencer": por_vencer if correcto else 0,
+            "raciones_hoy": raciones_hoy if correcto_hoy else 0,
         }
 
     def al_mostrar(self):
         usuario = self.controlador.usuario
-        self.lbl_usuario.config(text=f"Usuario: {usuario['nombre']}" if usuario else "")
+        self.lbl_usuario.config(
+            text=f"Usuario: {usuario['nombre']} · {nombre_rol(usuario['rol'])}" if usuario else "")
+        # Reportes y Usuarios: solo el administrador los ve (main.py y las funciones tambien lo controlan)
+        for nombre in MODULOS_SOLO_ADMIN:
+            boton = self.botones_modulo.get(nombre)
+            if boton is not None:
+                if es_admin(usuario):
+                    boton.grid()
+                else:
+                    boton.grid_remove()
         self.actualizar_datos()
 
     def actualizar_datos(self):

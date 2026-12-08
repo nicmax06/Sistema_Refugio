@@ -8,7 +8,7 @@ from decimal import Decimal
 from Funciones.donaciones import constancia_historica
 from Funciones.permisos import es_admin, exigir_sesion
 from Funciones.utilidades import ErrorNegocio, bd, obtener_id_comedor, siguiente_codigo
-from Funciones.validaciones import MAXIMO_DECIMAL, limpiar_texto
+from Funciones.validaciones import MAXIMO_DECIMAL, limpiar_texto, validar_cantidad
 
 COMIDAS = ("Desayuno", "Almuerzo", "Té", "Cena", "Otra")
 # texto de la pantalla -> valor guardado en la columna tipo_comida de la base
@@ -125,10 +125,13 @@ def registrar_raciones(cur, fecha, tipo_comida, ids_alojados, externos, observac
     # Si un lote aparece varias veces en la lista, se suman sus cantidades (siempre del MISMO lote y alimento).
     por_lote = OrderedDict()
     for id_inventario, cantidad in consumo:
-        cantidad = Decimal(cantidad).quantize(Decimal("0.01"))
-        if cantidad <= 0 or cantidad > MAXIMO_DECIMAL:
-            raise ErrorNegocio("Las cantidades de alimentos deben ser mayores que 0.")
-        por_lote[id_inventario] = por_lote.get(id_inventario, Decimal("0")) + cantidad
+        correcto, cantidad = validar_cantidad(cantidad, "Las cantidades de alimentos")
+        if not correcto:
+            raise ErrorNegocio(cantidad)
+        total_lote = por_lote.get(id_inventario, Decimal("0")) + cantidad
+        if total_lote > MAXIMO_DECIMAL:
+            raise ErrorNegocio("La cantidad total de un lote supera el máximo permitido.")
+        por_lote[id_inventario] = total_lote
     for id_inventario, cantidad in por_lote.items():
         cur.execute("SELECT lote, cantidad, fecha_vencimiento FROM inventarios "
                     "WHERE id_inventario = %s FOR UPDATE", (id_inventario,))

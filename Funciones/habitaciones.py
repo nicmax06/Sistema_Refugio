@@ -31,6 +31,15 @@ def obtener_habitaciones():
 
 
 def crear_habitacion(numero, descripcion):
+    numero = (numero or "").strip()
+    descripcion = (descripcion or "").strip()
+    if not numero:
+        return False, "Ingresa el número de habitación."
+    if len(numero) > 20:
+        return False, "El número de habitación no puede superar 20 caracteres."
+    if len(descripcion) > 150:
+        return False, "La descripción no puede superar 150 caracteres."
+
     conexion = conectar()
     cursor = None
     if conexion is None:

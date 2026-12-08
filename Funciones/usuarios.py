@@ -136,7 +136,7 @@ def registrar_usuario(cur, nombre_usuario, password, rol, usuario=None):
     password = password or ""
     if not 4 <= len(password) <= 64:
         raise ErrorNegocio("La contraseña debe tener entre 4 y 64 caracteres.")
-    if password != password.strip() or " " in password:
+    if any(caracter.isspace() for caracter in password):
         raise ErrorNegocio("La contraseña no puede tener espacios.")
     rol_bd = rol_desde_nombre(rol)
     if rol_bd not in ROLES:

@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from Funciones import alimentos, inventarios
+from Funciones.permisos import es_admin
 from Funciones.validaciones import validar_cantidad
 from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, vaciar_tabla
 
@@ -23,9 +24,12 @@ class Inventario(tk.Frame):
         self.tab_catalogo = tk.Frame(pestanas, bg="white", padx=15, pady=15)
         pestanas.add(self.tab_stock, text="Existencias")
         pestanas.add(self.tab_catalogo, text="Catálogo de alimentos")
+        self.tab_movimientos = tk.Frame(pestanas, bg="white", padx=15, pady=15)
+        pestanas.add(self.tab_movimientos, text="Historial de entradas y consumos")
 
         self.crear_existencias()
         self.crear_catalogo()
+        self.crear_movimientos()
 
     # ================= pestana 1: existencias =================
     def crear_existencias(self):
@@ -112,6 +116,8 @@ class Inventario(tk.Frame):
         self.boton_guardar = tk.Button(botones, text="Guardar", command=self.guardar_alimento, padx=20, pady=6)
         self.boton_guardar.pack(side="left")
         tk.Button(botones, text="Limpiar", command=self.limpiar_formulario, padx=20, pady=6).pack(side="left", padx=10)
+        self.lbl_permiso = tk.Label(form, text="", bg="white", font=("Arial", 9, "italic"))
+        self.lbl_permiso.grid(row=12, column=0, sticky="w", pady=(8, 0))
 
         lista = tk.Frame(t, bg="white")
         lista.pack(side="left", fill="both", expand=True)
@@ -123,7 +129,8 @@ class Inventario(tk.Frame):
             ("codigo", "Código", 90), ("nombre", "Nombre", 190), ("categoria", "Categoría", 150),
             ("unidad", "Unidad", 80), ("raciones", "Raciones/unidad", 120)], altura=12)
         marco_tabla.pack(fill="both", expand=True)
-        tk.Button(lista, text="Editar", command=self.editar_seleccionado, padx=20, pady=6).pack(anchor="w", pady=(10, 0))
+        self.boton_editar = tk.Button(lista, text="Editar", command=self.editar_seleccionado, padx=20, pady=6)
+        self.boton_editar.pack(anchor="w", pady=(10, 0))
 
     def cargar_catalogo(self):
         correcto, filas = alimentos.listar_alimentos(self.buscar_alimento.get())
@@ -203,7 +210,49 @@ class Inventario(tk.Frame):
             if self.filtro_categoria.get() not in self.filtro_categoria["values"]:
                 self.filtro_categoria.set("Todas")
 
+    # ================= pestana 3: historial de entradas y consumos =================
+    def crear_movimientos(self):
+        t = self.tab_movimientos
+        filtros = tk.Frame(t, bg="white")
+        filtros.pack(fill="x", pady=(0, 8))
+        tk.Label(filtros, text="Buscar alimento, lote o código", bg="white").pack(side="left")
+        self.busqueda_mov = tk.Entry(filtros, width=28)
+        self.busqueda_mov.pack(side="left", padx=(8, 20))
+        self.busqueda_mov.bind("<KeyRelease>", lambda e: self.cargar_movimientos())
+        tk.Label(filtros, text="Movimiento", bg="white").pack(side="left")
+        self.filtro_mov = ttk.Combobox(filtros, values=("Todos", "Entradas", "Consumos"), state="readonly", width=12)
+        self.filtro_mov.set("Todos")
+        self.filtro_mov.pack(side="left", padx=8)
+        self.filtro_mov.bind("<<ComboboxSelected>>", lambda e: self.cargar_movimientos())
+        marco_tabla, self.tabla_mov = crear_tabla(t, [
+            ("fecha", "Fecha", 100), ("movimiento", "Movimiento", 170), ("alimento", "Alimento", 170),
+            ("lote", "Lote", 140), ("cantidad", "Cantidad", 90), ("unidad", "Unidad", 70),
+            ("origen", "Código", 110)], altura=16)
+        marco_tabla.pack(fill="both", expand=True)
+
+    def cargar_movimientos(self):
+        correcto, filas = inventarios.listar_movimientos(self.busqueda_mov.get(), self.filtro_mov.get())
+        if not correcto:
+            messagebox.showerror("Error", filas)
+            return
+        vaciar_tabla(self.tabla_mov)
+        for i, f in enumerate(filas):
+            signo = "-" if f["movimiento"].startswith("Consumo") else "+"
+            self.tabla_mov.insert("", tk.END, iid=str(i), values=(
+                fecha_texto(f["fecha"]), f["movimiento"], f["alimento"], f["lote"],
+                f"{signo}{f['cantidad']:.2f}", f["unidad"], f["origen"]))
+
+    # ---------- permisos: el catalogo solo lo modifica el administrador ----------
+    def aplicar_permisos(self):
+        admin = es_admin(self.controlador.usuario)
+        estado = "normal" if admin else "disabled"
+        self.boton_guardar.config(state=estado)
+        self.boton_editar.config(state=estado)
+        self.lbl_permiso.config(text="" if admin else "Solo el administrador puede modificar el catálogo.")
+
     def al_mostrar(self):
+        self.aplicar_permisos()
         self.cargar_categorias()
         self.cargar_lotes()
         self.cargar_catalogo()
+        self.cargar_movimientos()

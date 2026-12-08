@@ -1,9 +1,15 @@
 """Donantes. En una COMPRA el donante es el propio albergue (no hay proveedores)."""
-from Funciones.utilidades import ErrorNegocio, bd, siguiente_codigo
+import re
+
+from Funciones.permisos import exigir_sesion
+from Funciones.utilidades import ErrorNegocio, bd, insertar_con_codigo
+from Funciones.validaciones import clave_texto, limpiar_texto, validar_telefono
 
 TIPOS = ("PERSONA", "ORGANIZACION")
 CODIGO_ALBERGUE = "DON-ALBERGUE"
 NOMBRE_ALBERGUE = "Albergue (compra propia)"
+# nombres de personas u organizaciones: letras, numeros, espacios y . , & ' -
+_PATRON_NOMBRE = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,&'’\-]*")
 
 
 def obtener_id_donante_albergue(cur):
@@ -32,16 +38,26 @@ def listar_donantes(cur, tipos=None):
 
 
 @bd
-def crear_donante(cur, nombre, tipo, telefono=""):
-    nombre = (nombre or "").strip()
+def crear_donante(cur, nombre, tipo, telefono="", usuario=None):
+    exigir_sesion(usuario)
+    nombre = limpiar_texto(nombre)
     if len(nombre) < 2:
-        raise ErrorNegocio("El nombre debe tener al menos 2 caracteres.")
+        raise ErrorNegocio("El nombre del donante debe tener al menos 2 caracteres.")
+    if len(nombre) > 120:
+        raise ErrorNegocio("El nombre del donante no puede superar 120 caracteres.")
+    if not _PATRON_NOMBRE.fullmatch(nombre):
+        raise ErrorNegocio("El nombre solo puede tener letras, números, espacios y los símbolos . , & ' -")
+    if clave_texto(nombre) == clave_texto(NOMBRE_ALBERGUE):
+        raise ErrorNegocio("Ese nombre está reservado para las compras del albergue.")
     if tipo not in TIPOS:
-        raise ErrorNegocio("Seleccione un tipo válido.")
-    telefono = (telefono or "").strip()
-    if telefono and not telefono.replace(" ", "").replace("+", "").isdigit():
-        raise ErrorNegocio("El teléfono solo puede tener números.")
-    codigo = siguiente_codigo(cur, "donantes", "id_donante", "DON")
-    cur.execute("INSERT INTO donantes (codigo, nombre, tipo, telefono) VALUES (%s, %s, %s, %s)",
-                (codigo, nombre, tipo, telefono or None))
-    return cur.lastrowid
+        raise ErrorNegocio("Seleccione un tipo válido (persona u organización).")
+    correcto, telefono = validar_telefono(telefono)
+    if not correcto:
+        raise ErrorNegocio(telefono)
+    cur.execute("SELECT codigo FROM donantes WHERE nombre = %s", (nombre,))   # ignora mayusculas y tildes
+    existente = cur.fetchone()
+    if existente:
+        raise ErrorNegocio(f"Ya existe un donante con ese nombre ({existente['codigo']}).")
+    nuevo_id, _ = insertar_con_codigo(cur, "donantes", "id_donante", "DON",
+                                      ("nombre", "tipo", "telefono"), (nombre, tipo, telefono or None))
+    return nuevo_id

@@ -39,6 +39,7 @@ Vistas/principal.py). App cambia de pantalla con  mostrar("NombreDeLaPantalla").
 ==================================================================
 """
 import tkinter as tk
+import unicodedata
 from tkinter import messagebox
 
 from Vistas.login import Login
@@ -51,6 +52,7 @@ from Vistas.donaciones import Donaciones          # pantalla "Ingreso de aliment
 from Vistas.raciones import Raciones
 from Vistas.reportes import Reportes
 from Vistas.usuarios import Usuarios
+from Funciones.permisos import MODULOS_SOLO_ADMIN
 
 # Pantallas de los modulos (nombre del boton -> clase). UN SOLO registro.
 MODULOS = {
@@ -58,14 +60,34 @@ MODULOS = {
     "Habitaciones y camas": HabitacionesCamas,
     "Ocupación": Ocupaciones,
     "Inventario": Inventario,
-    "Donaciones": Donaciones,
+    "Ingresos de alimentos": Donaciones,
     "Raciones": Raciones,
     "Reportes": Reportes,
     "Usuarios": Usuarios,
 }
 
 # Modulos que solo puede abrir el administrador.
-SOLO_ADMIN = ("Reportes", "Usuarios")
+SOLO_ADMIN = MODULOS_SOLO_ADMIN      # ("Reportes", "Usuarios")
+
+# Nombres antiguos o alternativos de un modulo -> nombre con que esta registrado arriba.
+# (claves en minusculas y sin tildes)
+ALIAS_MODULOS = {"donaciones": "Ingresos de alimentos", "ingreso de alimentos": "Ingresos de alimentos"}
+
+
+def _clave(texto):
+    """Minusculas, sin tildes y sin espacios repetidos: para comparar nombres de modulos."""
+    base = unicodedata.normalize("NFD", " ".join((texto or "").split()).lower())
+    return "".join(c for c in base if unicodedata.category(c) != "Mn")
+
+
+def buscar_modulo(nombre):
+    """Devuelve el nombre con que el modulo esta registrado en MODULOS, aunque el boton del menu use otras
+    mayusculas, tildes o el nombre antiguo (por ejemplo 'Donaciones'). Devuelve None si no existe."""
+    clave = _clave(ALIAS_MODULOS.get(_clave(nombre), nombre))
+    for registrado in MODULOS:
+        if _clave(registrado) == clave:
+            return registrado
+    return None
 
 
 class App(tk.Tk):
@@ -113,16 +135,17 @@ class App(tk.Tk):
 
     def abrir_modulo(self, nombre):
         """Lo llaman los botones del menu. Crea la pantalla la primera vez que se abre."""
-        if nombre not in MODULOS:
+        registrado = buscar_modulo(nombre)
+        if registrado is None:
             messagebox.showinfo("En construcción", f"El módulo «{nombre}» todavía no está listo.")
             return
         rol = (self.usuario or {}).get("rol")
-        if nombre in SOLO_ADMIN and rol != "ADMINISTRADOR":
+        if registrado in SOLO_ADMIN and rol != "ADMINISTRADOR":
             messagebox.showwarning("Acceso restringido", "Solo el administrador puede entrar a este módulo.")
             return
-        if nombre not in self.pantallas:
-            self._crear(nombre, MODULOS[nombre])
-        self.mostrar(nombre)
+        if registrado not in self.pantallas:
+            self._crear(registrado, MODULOS[registrado])
+        self.mostrar(registrado)
 
 
 if __name__ == "__main__":
