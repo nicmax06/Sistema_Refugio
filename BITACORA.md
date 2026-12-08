@@ -163,3 +163,19 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 * **Raciones:** Incluye casillas para alojados (con *"Marcar todos"*), externos, total automático y resumen previo antes de confirmar.
 * **Ajustes generales:** Cambios mínimos en Inventario, Usuarios, Reportes y Beneficiarios para integrarse a las funciones nuevas (mostrando `TRABAJADOR` en Usuarios).
 * **Sin avisos de éxito:** Se quitan los mensajes emergentes de éxito al crear registros en todas las pantallas.
+
+---
+
+## 8 de Diciembre de 2026 - Actualización de Módulos, Permisos y Validaciones
+
+**Cambios implementados:**
+- **Beneficiarios:** Se añadió filtro por estado (`Activos` por defecto, `Inactivos` y `Todos`), se renombró la acción *Eliminar* a *Retirar*, se bloquearon *Retirar* y *Reactivar* para el rol trabajador (en interfaz y lógica) y se incorporaron validaciones en pantalla para nombres, apellidos, teléfono, dirección, observaciones, dígitos no ASCII y tipos de documento.
+- **Menú Principal y Navegación (`Vistas/principal.py`, `main.py`):** Se actualizó el módulo *Donaciones* a *Ingresos de alimentos*, se agregó el botón *Usuarios* (restringido junto con *Reportes* solo al administrador según `permisos.py`), se mostró el rol activo en la cabecera (ej. `· TRABAJADOR`), se conectaron datos reales para *Alimentos por vencer* y *Raciones hoy* y se corrigió el error de acceso en `main.py`.
+- **Ingresos de Alimentos y Raciones (`Vistas/donaciones.py`, `Funciones/donaciones.py`, `raciones.py`):** Se estableció la fecha de vencimiento como obligatoria tanto al agregar como al guardar productos (indicando cuál alimento requiere fecha sin alterar registros antiguos), se actualizó la etiqueta del formulario y se corrigió el umbral mínimo de cantidad para evitar que valores muy pequeños (ej. `0,004`) se redondeen a `0,00` sin registrar consumo.
+- **Inventario:** Se incorporó la pestaña *Historial de entradas y consumos* con búsqueda y filtros (`Todos`, `Entradas` con `+` y `Consumos` con `-`), y se restringieron *Guardar* y *Editar* en el catálogo exclusivamente al administrador.
+- **Validaciones Generales (`Funciones/validaciones.py`, `habitaciones.py`, `usuarios.py`):** Se rechazaron formatos numéricos no válidos (`1e2`, `1_000`, más de dos decimales o fracciones en productos por unidad), se controlaron enteros demasiado largos para evitar excepciones, se añadieron límites de longitud en número y descripción de habitaciones acordes a la base de datos y se restringieron tabulaciones y otros espacios en contraseñas.
+
+**Decisiones técnicas y pruebas:**
+- **Seguridad en dos capas:** La interfaz oculta o desactiva acciones no autorizadas y las funciones internas rechazan ejecuciones indebidas mediante mensajes controlados sin generar errores.
+- **Mapeo de roles:** En base de datos se mantienen `ADMINISTRADOR` y `ENCARGADO`, presentándose este último como `TRABAJADOR` en la interfaz.
+- **Compatibilidad y pruebas:** Se ajustaron las vistas existentes a las nuevas funciones (eliminando el cálculo global de *raciones disponibles*), se actualizaron las pruebas unitarias para reportes, validaciones, categorías sin duplicados, lote automático y estimación por alimento, y se verificó la sintaxis y los flujos de validación de forma simulada antes de la ejecución en base de datos real.
