@@ -10,7 +10,7 @@ from Funciones.ocupaciones import (
     obtener_ocupaciones_activas,
     registrar_salida,
 )
-from Vistas.componentes import crear_boton
+from Vistas.componentes import configurar_rueda_vertical, crear_boton
 
 
 class Ocupaciones(tk.Frame):
@@ -93,8 +93,10 @@ class Ocupaciones(tk.Frame):
         self.buscar_ocupaciones.pack(fill="x", pady=(2, 5))
         self.buscar_ocupaciones.bind("<KeyRelease>", self.filtrar_ocupaciones)
 
+        marco_tabla = tk.Frame(marco, bg="white")
+        marco_tabla.pack(fill="both", expand=True, pady=(5, 10))
         self.tabla = ttk.Treeview(
-            marco,
+            marco_tabla,
             columns=("codigo", "cama", "habitacion", "beneficiario", "ingreso"),
             show="headings",
             selectmode="browse"
@@ -112,7 +114,13 @@ class Ocupaciones(tk.Frame):
         self.tabla.column("habitacion", width=100)
         self.tabla.column("beneficiario", width=220)
         self.tabla.column("ingreso", width=180)
-        self.tabla.pack(fill="both", expand=True, pady=(5, 10))
+        barra_ocupaciones = ttk.Scrollbar(
+            marco_tabla, orient="vertical", command=self.tabla.yview
+        )
+        self.tabla.configure(yscrollcommand=barra_ocupaciones.set)
+        self.tabla.pack(side="left", fill="both", expand=True)
+        barra_ocupaciones.pack(side="right", fill="y")
+        configurar_rueda_vertical(self.tabla)
 
         crear_boton(
             marco,

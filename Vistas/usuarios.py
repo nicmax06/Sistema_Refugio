@@ -7,7 +7,13 @@ from tkinter import messagebox, ttk
 from Funciones import usuarios
 from Funciones.permisos import nombre_rol
 from Funciones.validaciones import fecha_a_texto, validar_fecha
-from Vistas.componentes import barra_superior, crear_boton, crear_tabla, formato_fecha, vaciar_tabla
+from Vistas.componentes import (
+    barra_superior,
+    crear_boton,
+    crear_campo_fecha,
+    crear_tabla,
+    vaciar_tabla,
+)
 
 
 class Usuarios(tk.Frame):
@@ -108,11 +114,11 @@ class Usuarios(tk.Frame):
         filtros = tk.Frame(t, bg="white")
         filtros.pack(fill="x", pady=(0, 8))
         tk.Label(filtros, text="Desde (dd/mm/aaaa)", bg="white").pack(side="left")
-        self.desde = formato_fecha(tk.Entry(filtros, width=14))
-        self.desde.pack(side="left", padx=(8, 15))
+        campo_desde, self.desde, _ = crear_campo_fecha(filtros)
+        campo_desde.pack(side="left", padx=(8, 15))
         tk.Label(filtros, text="Hasta (dd/mm/aaaa)", bg="white").pack(side="left")
-        self.hasta = formato_fecha(tk.Entry(filtros, width=14))
-        self.hasta.pack(side="left", padx=(8, 15))
+        campo_hasta, self.hasta, _ = crear_campo_fecha(filtros)
+        campo_hasta.pack(side="left", padx=(8, 15))
         crear_boton(filtros, tipo="principal", text="Consultar",
                     command=self.cargar_accesos, padx=14).pack(side="left")
         self.desde.insert(0, fecha_a_texto(date.today() - timedelta(days=6)))

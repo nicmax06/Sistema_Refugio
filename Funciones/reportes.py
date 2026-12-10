@@ -69,15 +69,15 @@ def armar_reporte_ocupacion(filas, vista, desde, hasta, ahora=None):
     for f in filas:
         ingreso, salida = f["fecha_ingreso"], f["fecha_salida"]
         if salida:
-            dias = (salida - ingreso).total_seconds() / 86400
-            cerradas.append(dias)
+            dias = (salida - ingreso).days
+            cerradas.append((salida - ingreso).total_seconds() / 86400)
             tipo = "Histórica"
         else:
-            dias = (ahora - ingreso).total_seconds() / 86400
+            dias = (ahora - ingreso).days
             en_curso += 1
             tipo = "Actual"
         tabla.append([f["codigo"], f["persona"], f["cama"], ingreso.strftime("%d/%m/%Y %H:%M"),
-                      salida.strftime("%d/%m/%Y %H:%M") if salida else "En curso", f"{dias:.1f}", tipo])
+                      salida.strftime("%d/%m/%Y %H:%M") if salida else "En curso", str(dias), tipo])
     ingresos = [f for f in filas if desde <= f["fecha_ingreso"].date() <= hasta]
     por_dia = Counter(f["fecha_ingreso"].date() for f in ingresos)
     fechas = sorted(por_dia)
@@ -90,7 +90,7 @@ def armar_reporte_ocupacion(filas, vista, desde, hasta, ahora=None):
              f"{porcentaje(ocupadas, habilitadas):.1f} %  ({ocupadas} de {habilitadas} camas habilitadas)"),
             ("Estancias en curso (actuales)", str(en_curso)),
             ("Estancias cerradas (históricas)", str(len(cerradas))),
-            ("Estadía promedio (históricas)", f"{promedio(cerradas):.1f} días"),
+            ("Estadía promedio (históricas)", f"{promedio(cerradas):.0f} días"),
             ("Ingresos en el periodo", str(len(ingresos))),
         ],
         "grafica": _grafica("barras", "Ingresos por día", [d.strftime("%d/%m") for d in fechas],
@@ -181,6 +181,7 @@ def armar_reporte_ingresos(filas):
             ("Ingresos en el periodo", f"{n}  ({donaciones} donaciones y {n - donaciones} compras)"),
             ("Promedio de cantidad por ingreso", f"{promedio(cantidad_total):.1f}"),
             ("% de donaciones", f"{porcentaje(donaciones, n):.1f} %"),
+            ("% de compras", f"{porcentaje(n - donaciones, n):.1f} %"),
             ("Gasto total en compras", f"Bs. {gasto:.2f}"),
         ],
         "grafica": _grafica("barras", "Cantidad ingresada por fecha", [d.strftime("%d/%m") for d in fechas],

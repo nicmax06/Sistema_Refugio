@@ -12,8 +12,8 @@ from Funciones import alimentos, inventarios, raciones
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (clave_texto, fecha_a_texto, limpiar_texto, validar_cantidad,
                                     validar_entero, validar_fecha)
-from Vistas.componentes import (barra_superior, crear_boton, crear_tabla, fecha_texto,
-                               formato_fecha, vaciar_tabla)
+from Vistas.componentes import (barra_superior, crear_boton, crear_campo_fecha, crear_tabla,
+                               fecha_texto, vaciar_tabla)
 
 MARCADO, SIN_MARCAR = "☑", "☐"
 
@@ -85,11 +85,13 @@ class Raciones(tk.Frame):
         a.columnconfigure(1, weight=1)
 
         tk.Label(a, text="Fecha de atención (automática)", bg="white").grid(row=0, column=0, sticky="w")
-        self.fecha = formato_fecha(tk.Entry(a))
+        campo_fecha, self.fecha, self.cal_fecha = crear_campo_fecha(a)
         self.fecha.insert(0, fecha_a_texto(date.today()))
         self.fecha.config(state="readonly")
-        self.fecha.grid(row=1, column=0, sticky="ew", padx=(0, 10), pady=(2, 8))
+        self.cal_fecha.config(state="disabled")
+        campo_fecha.grid(row=1, column=0, sticky="w", padx=(0, 10), pady=(2, 8))
         self.fecha.bind("<KeyRelease>", self.fecha_escrita)
+        self.fecha.bind("<<DateSelected>>", self.fecha_escrita)
         tk.Label(a, text="Tipo de comida", bg="white").grid(row=0, column=1, sticky="w")
         self.tipo_comida = ttk.Combobox(a, values=raciones.COMIDAS, state="readonly")
         self.tipo_comida.grid(row=1, column=1, sticky="ew", pady=(2, 8))
@@ -153,10 +155,12 @@ class Raciones(tk.Frame):
         self.fecha.insert(0, fecha_a_texto(date.today()))
         if not self.var_historico.get():
             self.fecha.config(state="readonly")
+        self.cal_fecha.config(state="normal" if self.var_historico.get() else "disabled")
 
     def cambio_historico(self):
         if self.var_historico.get():
             self.fecha.config(state="normal")
+            self.cal_fecha.config(state="normal")
             self.motivo.config(state="normal")
         else:
             self.motivo.delete(0, tk.END)

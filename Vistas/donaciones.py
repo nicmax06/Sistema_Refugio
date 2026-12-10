@@ -13,8 +13,8 @@ from Funciones import alimentos, donaciones, donantes
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (clave_texto, fecha_a_texto, limpiar_texto, validar_cantidad,
                                     validar_cantidad_segun_unidad, validar_fecha, validar_fecha_vencimiento)
-from Vistas.componentes import (barra_superior, crear_boton, crear_tabla, fecha_texto,
-                               formato_fecha, vaciar_tabla)
+from Vistas.componentes import (barra_superior, crear_boton, crear_campo_fecha, crear_tabla,
+                               fecha_texto, vaciar_tabla)
 
 TIPOS = ("Donación", "Compra")
 
@@ -67,10 +67,11 @@ class Donaciones(tk.Frame):
         self.boton_nuevo.pack(side="left", padx=6)
 
         tk.Label(cabecera, text="Fecha (automática)", bg="white").grid(row=0, column=2, sticky="w")
-        self.fecha = formato_fecha(tk.Entry(cabecera, width=14))
+        campo_fecha, self.fecha, self.cal_fecha = crear_campo_fecha(cabecera)
         self.fecha.insert(0, fecha_a_texto(date.today()))
         self.fecha.config(state="readonly")
-        self.fecha.grid(row=1, column=2, sticky="w", padx=(0, 20), pady=(2, 10))
+        self.cal_fecha.config(state="disabled")
+        campo_fecha.grid(row=1, column=2, sticky="w", padx=(0, 20), pady=(2, 10))
 
         tk.Label(cabecera, text="Costo total (Bs.) - automático", bg="white").grid(row=0, column=3, sticky="w")
         self.var_costo_total = tk.StringVar(value="")
@@ -112,8 +113,8 @@ class Donaciones(tk.Frame):
         self.lbl_unidad = tk.Label(fila_cantidad, text="", bg="white", width=8, anchor="w")
         self.lbl_unidad.pack(side="left")
 
-        self.vencimiento = formato_fecha(tk.Entry(producto, width=14))
-        self.vencimiento.grid(row=1, column=3, sticky="w", padx=(0, 15), pady=(2, 8))
+        campo_vencimiento, self.vencimiento, _ = crear_campo_fecha(producto)
+        campo_vencimiento.grid(row=1, column=3, sticky="w", padx=(0, 15), pady=(2, 8))
 
         self.costo_lote = tk.Entry(producto, width=14, state="disabled")
         self.costo_lote.grid(row=1, column=4, sticky="w", padx=(0, 15), pady=(2, 8))
@@ -193,10 +194,12 @@ class Donaciones(tk.Frame):
         self.fecha.insert(0, fecha_a_texto(date.today()))
         if not self.var_historico.get():
             self.fecha.config(state="readonly")
+        self.cal_fecha.config(state="normal" if self.var_historico.get() else "disabled")
 
     def cambio_historico(self):
         if self.var_historico.get():
             self.fecha.config(state="normal")
+            self.cal_fecha.config(state="normal")
             self.motivo.config(state="normal")
         else:
             self.motivo.delete(0, tk.END)
@@ -491,13 +494,15 @@ class Donaciones(tk.Frame):
         self.filtro_tipo.pack(side="left", padx=(6, 16))
         self.filtro_tipo.bind("<<ComboboxSelected>>", lambda e: self.cargar_historial())
         tk.Label(filtros, text="Desde", bg="white").pack(side="left")
-        self.hist_desde = formato_fecha(tk.Entry(filtros, width=11))
-        self.hist_desde.pack(side="left", padx=(6, 10))
+        campo_desde, self.hist_desde, _ = crear_campo_fecha(filtros, ancho=11)
+        campo_desde.pack(side="left", padx=(6, 10))
         self.hist_desde.bind("<KeyRelease>", self.fecha_historial_escrita)
+        self.hist_desde.bind("<<DateSelected>>", self.fecha_historial_escrita)
         tk.Label(filtros, text="Hasta", bg="white").pack(side="left")
-        self.hist_hasta = formato_fecha(tk.Entry(filtros, width=11))
-        self.hist_hasta.pack(side="left", padx=(6, 10))
+        campo_hasta, self.hist_hasta, _ = crear_campo_fecha(filtros, ancho=11)
+        campo_hasta.pack(side="left", padx=(6, 10))
         self.hist_hasta.bind("<KeyRelease>", self.fecha_historial_escrita)
+        self.hist_hasta.bind("<<DateSelected>>", self.fecha_historial_escrita)
         crear_boton(filtros, text="Limpiar filtros",
                     command=self.limpiar_filtros_historial).pack(side="left", padx=6)
 

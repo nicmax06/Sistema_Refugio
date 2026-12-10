@@ -194,3 +194,14 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 - **Alertas de vencimiento (`Vistas/principal.py`, `Funciones/inventarios.py`):** Se destacaron los alimentos próximos a vencer con nombre, lote, cantidad y fecha; todos los lotes en riesgo se pueden recorrer dentro de la tarjeta con una barra lateral, usando color de alerta según su vencimiento.
 - **Colores de acciones (`Vistas/componentes.py` y pantallas):** Se unificaron los botones con tonos suaves: verde para guardar y confirmar, rojo para eliminar o retirar, ámbar para acciones que requieren atención y un tono neutro para navegar o editar. En Inventario, los colores suaves ayudan a distinguir los lotes vencidos de los próximos a vencer.
 - **Guía de instalación (`README.md`, `conexion.py`):** Se corrigió la ruta del script SQL, se aclaró cómo crear el archivo local de conexión y se indicó usar `crear_admin.py` para generar la cuenta inicial.
+
+---
+
+## 10 de Diciembre de 2026 - Barras de desplazamiento en tablas
+- **Beneficiarios, Habitaciones y Camas (`Vistas/beneficiarios.py`, `Vistas/habitaciones.py`):** Se añadieron barras verticales a las tablas que no tenían desplazamiento, para poder recorrer los registros cuando superan el espacio visible.
+- **Ocupaciones activas (`Vistas/ocupaciones.py`):** Se añadió una barra vertical y se habilitó el desplazamiento con la rueda del ratón.
+- **Desplazamiento común (`Vistas/componentes.py`):** Se agregó el uso de la rueda del ratón a las tablas creadas con `crear_tabla`, que ya contaban con barra vertical; aplica a Inventario, Ingresos de alimentos, Raciones, Reportes y Usuarios.
+- **Calendarios en campos de fecha (`Vistas/componentes.py` y formularios):** Se añadió un botón de calendario emergente en Beneficiarios, Reportes, el historial y vencimientos de Ingresos de alimentos, Raciones y el registro de accesos. Las fechas siguen permitiendo escritura manual; las fechas automáticas o restringidas solo muestran el calendario cuando el campo se habilita para una corrección histórica. Se documentó `tkcalendar` en el README.
+- **Reportes (`Vistas/reportes.py`, `Funciones/reportes.py`):** Se añadió desplazamiento horizontal a la tabla para consultar todas sus columnas, se ajustaron las gráficas con una paleta suave y cuadrícula discreta, y se agregó el porcentaje de compras junto al de donaciones.
+- **Días de estadía (`Funciones/reportes.py`):** Los días mostrados por estancia ahora son días completos, sin decimales; el promedio histórico conserva el cálculo basado en la duración exacta, pero se presenta redondeado a un día completo.
+- **Indicadores y gráficas (`Funciones/reportes.py`, `Vistas/reportes.py`):** La estadía promedio se presenta redondeada a días completos. Se mejoró la diferenciación visual: las series múltiples usan colores distintos (incluido naranja suave) y, cuando hay una sola serie de barras, cada categoría recibe su propio color de la paleta.

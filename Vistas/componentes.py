@@ -1,6 +1,7 @@
 """Piezas de interfaz que se repiten en varias pantallas."""
 import tkinter as tk
-from tkinter import ttk
+from datetime import date, datetime
+from tkinter import messagebox, ttk
 
 from Funciones.validaciones import formatear_fecha
 
@@ -48,9 +49,9 @@ def barra_superior(padre, controlador, titulo):
     return barra
 
 
-def crear_tabla(padre, columnas, altura=10, seleccion="browse"):
+def crear_tabla(padre, columnas, altura=10, seleccion="browse", horizontal=False):
     """columnas = [(clave, titulo, ancho), ...]. Devuelve (marco, tabla): hay que hacer
-    marco.pack(...) y usar 'tabla' para llenarla."""
+    marco.pack(...) y usar 'tabla' para llenarla. 'horizontal=True' agrega desplazamiento horizontal."""
     marco = tk.Frame(padre, bg="white")
     tabla = ttk.Treeview(marco, columns=[c[0] for c in columnas], show="headings",
                          selectmode=seleccion, height=altura)
@@ -59,9 +60,91 @@ def crear_tabla(padre, columnas, altura=10, seleccion="browse"):
         tabla.column(clave, width=ancho, anchor="w")
     barra = ttk.Scrollbar(marco, orient="vertical", command=tabla.yview)
     tabla.configure(yscrollcommand=barra.set)
+    configurar_rueda_vertical(tabla)
     tabla.pack(side="left", fill="both", expand=True)
     barra.pack(side="right", fill="y")
+    if horizontal:
+        barra_horizontal = ttk.Scrollbar(marco, orient="horizontal", command=tabla.xview)
+        tabla.configure(xscrollcommand=barra_horizontal.set)
+        barra_horizontal.pack(side="bottom", fill="x")
     return marco, tabla
+
+
+def crear_campo_fecha(padre, ancho=14):
+    """Crea un campo de fecha editable con formato manual y calendario emergente."""
+    marco = tk.Frame(padre, bg="white")
+    entrada = formato_fecha(tk.Entry(marco, width=ancho))
+    entrada.pack(side="left")
+
+    def abrir_calendario():
+        if entrada.cget("state") != "normal":
+            return
+        try:
+            from tkcalendar import Calendar
+        except ImportError:
+            messagebox.showerror(
+                "Calendario no disponible",
+                "Instale la dependencia con: pip install tkcalendar",
+                parent=entrada.winfo_toplevel()
+            )
+            return
+
+        try:
+            seleccionada = datetime.strptime(entrada.get(), "%d/%m/%Y").date()
+        except ValueError:
+            seleccionada = date.today()
+
+        ventana = tk.Toplevel(entrada)
+        ventana.title("Seleccionar fecha")
+        ventana.transient(entrada.winfo_toplevel())
+        calendario = Calendar(
+            ventana,
+            selectmode="day",
+            date_pattern="dd/mm/yyyy",
+            year=seleccionada.year,
+            month=seleccionada.month,
+            day=seleccionada.day
+        )
+        calendario.pack(padx=8, pady=8)
+        ventana.update_idletasks()
+        ventana.geometry(
+            f"+{entrada.winfo_rootx()}+{entrada.winfo_rooty() + entrada.winfo_height()}"
+        )
+
+        def seleccionar_fecha(_evento):
+            entrada.delete(0, tk.END)
+            entrada.insert(0, calendario.get_date())
+            entrada.event_generate("<<DateSelected>>")
+            ventana.destroy()
+
+        calendario.bind("<<CalendarSelected>>", seleccionar_fecha)
+        ventana.grab_set()
+
+    boton = tk.Button(
+        marco,
+        text="📅",
+        command=abrir_calendario,
+        bg="#EBF3F0",
+        fg="#3B5249",
+        activebackground="#D8E8E2",
+        relief="flat",
+        bd=0,
+        cursor="hand2",
+        padx=5
+    )
+    boton.pack(side="left", padx=(4, 0))
+    return marco, entrada, boton
+
+
+def configurar_rueda_vertical(tabla):
+    """Permite desplazar una tabla con la rueda del ratón."""
+    def desplazar(evento):
+        unidades = max(1, abs(evento.delta) // 120)
+        direccion = -1 if evento.delta > 0 else 1
+        tabla.yview_scroll(direccion * unidades, "units")
+        return "break"
+
+    tabla.bind("<MouseWheel>", desplazar)
 
 
 def vaciar_tabla(tabla):

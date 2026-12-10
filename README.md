@@ -23,6 +23,7 @@ Para ejecutar el sistema en Windows se necesitan los siguientes programas instal
 - **Sistema Operativo:** Windows 10 o Windows 11.
 - **Python:** Versión 3.12 (durante la instalación, marcar la casilla **"Add python.exe to PATH"**; incluye `tkinter` por defecto).
 - **Librería de conexión a MySQL:** `mysql-connector-python` (versión 9.1.0 o superior).
+- **Calendarios en formularios:** `tkcalendar`.
 - **Servidor local de base de datos:** XAMPP para Windows, versión 8.2.12 (incluye el motor MySQL).
 - **Herramienta visual de base de datos:** MySQL Workbench 8.0 CE.
 - **Control de versiones (opcional):** Git para Windows, versión 2.47.0.
@@ -66,6 +67,10 @@ Puedes descargar el proyecto de dos maneras:
 5. Instala la extension matplotlib
    ```bash
    pip install matplotlib
+   ```
+6. Instala la extensión `tkcalendar` para abrir calendarios desde los campos de fecha (también se pueden escribir manualmente):
+   ```bash
+   pip install tkcalendar
    ```
    
 ### 3. Iniciar el servidor de base de datos en XAMPP

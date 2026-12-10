@@ -5,7 +5,13 @@ from tkinter import filedialog, messagebox, ttk
 
 from Funciones import reportes
 from Funciones.validaciones import fecha_a_texto, validar_fecha
-from Vistas.componentes import barra_superior, crear_boton, crear_tabla, formato_fecha, vaciar_tabla
+from Vistas.componentes import (
+    barra_superior,
+    crear_boton,
+    crear_campo_fecha,
+    crear_tabla,
+    vaciar_tabla,
+)
 
 try:
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -20,7 +26,7 @@ FUNCIONES_CON_FECHAS = {
     "Raciones entregadas": reportes.reporte_raciones,
     "Edades": reportes.reporte_edades,
 }
-TONOS = ("0.25", "0.65", "0.45")      # grises: los colores los pone el grupo despues
+TONOS = ("#3B8068", "#C99A5B", "#6F91A6", "#8A7FA8", "#6C9A80")
 MARCADORES = ("o", "s", "^", "D", "v", "x")
 
 
@@ -50,11 +56,11 @@ class Reportes(tk.Frame):
         self.periodo.bind("<<ComboboxSelected>>", self.cambio_controles)
 
         tk.Label(controles, text="Desde (dd/mm/aaaa)", bg="white").grid(row=0, column=2, sticky="w")
-        self.desde = formato_fecha(tk.Entry(controles, width=14))
-        self.desde.grid(row=1, column=2, padx=(0, 10))
+        campo_desde, self.desde, self.cal_desde = crear_campo_fecha(controles)
+        campo_desde.grid(row=1, column=2, padx=(0, 10))
         tk.Label(controles, text="Hasta (dd/mm/aaaa)", bg="white").grid(row=0, column=3, sticky="w")
-        self.hasta = formato_fecha(tk.Entry(controles, width=14))
-        self.hasta.grid(row=1, column=3, padx=(0, 20))
+        campo_hasta, self.hasta, self.cal_hasta = crear_campo_fecha(controles)
+        campo_hasta.grid(row=1, column=3, padx=(0, 20))
 
         crear_boton(controles, tipo="principal", text="Generar", command=self.generar,
                     padx=18, pady=4).grid(row=1, column=4, padx=(0, 8))
@@ -77,7 +83,9 @@ class Reportes(tk.Frame):
         # ---------- tabla ----------
         marco_tabla = tk.Frame(marco, bg="white")
         marco_tabla.pack(fill="both", expand=True, pady=(10, 0))
-        contenedor, self.tabla = crear_tabla(marco_tabla, [("a", "", 100)], altura=7)
+        contenedor, self.tabla = crear_tabla(
+            marco_tabla, [("a", "", 100)], altura=7, horizontal=True
+        )
         contenedor.pack(fill="both", expand=True)
 
     # ---------- controles ----------
@@ -87,6 +95,8 @@ class Reportes(tk.Frame):
         personalizado = usa_fechas and self.periodo.get() == "Personalizado"
         for campo in (self.desde, self.hasta):
             campo.config(state="normal" if personalizado else "disabled")
+        for boton in (self.cal_desde, self.cal_hasta):
+            boton.config(state="normal" if personalizado else "disabled")
 
     def leer_rango(self):
         rango = reportes.rango_periodo(self.periodo.get())
@@ -158,17 +168,33 @@ class Reportes(tk.Frame):
             tk.Label(self.marco_grafica, text="No hay datos para graficar en este periodo.", bg="white").pack(expand=True)
             return
         figura = Figure(figsize=(6.4, 3.3), dpi=100)
+        figura.patch.set_facecolor("white")
         ejes = figura.add_subplot(111)
+        ejes.set_facecolor("#FBFCFB")
+        ejes.set_axisbelow(True)
+        ejes.grid(axis="y", color="#E4ECE8", linewidth=0.8)
+        ejes.spines["top"].set_visible(False)
+        ejes.spines["right"].set_visible(False)
+        ejes.spines["left"].set_color("#D5E0DB")
+        ejes.spines["bottom"].set_color("#D5E0DB")
         x = list(range(len(g["x"])))
         series = g["series"]
+        colores_series = [
+            TONOS[indice % len(TONOS)] for indice in range(len(series))
+        ]
         if g["tipo"] == "lineas":
             for i, (nombre, valores) in enumerate(series.items()):
-                ejes.plot(x, valores, marker=MARCADORES[i % len(MARCADORES)], color=TONOS[i % 3], label=nombre)
+                ejes.plot(x, valores, marker=MARCADORES[i % len(MARCADORES)],
+                          color=colores_series[i], label=nombre)
         else:
             ancho = 0.8 / len(series)
             for i, (nombre, valores) in enumerate(series.items()):
                 ejes.bar([p - 0.4 + ancho * (i + 0.5) for p in x], valores, width=ancho,
-                         color=TONOS[i % 3], label=nombre)
+                         color=(
+                             [TONOS[indice % len(TONOS)] for indice in range(len(x))]
+                             if len(series) == 1 else colores_series[i]
+                         ),
+                         label=nombre)
         ejes.set_xticks(x)
         ejes.set_xticklabels(g["x"], rotation=30, ha="right", fontsize=8)
         ejes.set_title(g["titulo"], fontsize=10)

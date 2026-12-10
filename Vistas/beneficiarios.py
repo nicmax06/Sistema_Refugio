@@ -7,7 +7,11 @@ from Funciones.beneficiarios import ESTADOS_FILTRO
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (validar_documento, validar_fecha_nacimiento, validar_nombre,
                                     validar_telefono, validar_texto_libre)
-from Vistas.componentes import crear_boton, formato_fecha
+from Vistas.componentes import (
+    configurar_rueda_vertical,
+    crear_boton,
+    crear_campo_fecha,
+)
 
 # Importa las funciones necesarias para que la vista trabaje con MySQL
 from Funciones.beneficiarios import (
@@ -133,10 +137,8 @@ class Beneficiarios(tk.Frame):
             row=7, column=1, sticky="w"
         )
 
-        self.fecha_nacimiento = formato_fecha(tk.Entry(self.formulario))
-        self.fecha_nacimiento.grid(
-            row=8, column=0, sticky="ew", padx=(0, 15), pady=(5, 15)
-        )
+        campo_fecha, self.fecha_nacimiento, _ = crear_campo_fecha(self.formulario)
+        campo_fecha.grid(row=8, column=0, sticky="w", padx=(0, 15), pady=(5, 15))
 
         self.telefono = tk.Entry(self.formulario)
         self.telefono.grid(row=8, column=1, sticky="ew", pady=(5, 15))
@@ -219,8 +221,10 @@ class Beneficiarios(tk.Frame):
         self.filtro_estado.bind("<<ComboboxSelected>>", self.cargar_lista)
 
         # Tabla que muestra solo codigo, nombre, documento y estado
+        marco_tabla = tk.Frame(self.lista, bg="white")
+        marco_tabla.pack(fill="both", expand=True)
         self.tabla = ttk.Treeview(
-            self.lista,
+            marco_tabla,
             columns=("codigo", "nombre", "documento", "estado"),
             show="headings",
             selectmode="browse"
@@ -233,7 +237,13 @@ class Beneficiarios(tk.Frame):
         self.tabla.column("nombre", width=220)
         self.tabla.column("documento", width=130)
         self.tabla.column("estado", width=100)
-        self.tabla.pack(fill="both", expand=True)
+        barra_beneficiarios = ttk.Scrollbar(
+            marco_tabla, orient="vertical", command=self.tabla.yview
+        )
+        self.tabla.configure(yscrollcommand=barra_beneficiarios.set)
+        configurar_rueda_vertical(self.tabla)
+        self.tabla.pack(side="left", fill="both", expand=True)
+        barra_beneficiarios.pack(side="right", fill="y")
 
         # Botones que actuan sobre la fila seleccionada
         botones_lista = tk.Frame(self.lista, bg="white")

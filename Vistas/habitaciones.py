@@ -8,7 +8,7 @@ from Funciones.camas import (
     obtener_camas,
     resumen_habitacion,
 )
-from Vistas.componentes import crear_boton
+from Vistas.componentes import configurar_rueda_vertical, crear_boton
 
 
 class HabitacionesCamas(tk.Frame):
@@ -60,8 +60,10 @@ class HabitacionesCamas(tk.Frame):
             bg="white",
             font=("Arial", 12, "bold")
         ).pack(anchor="w")
+        marco_habitaciones = tk.Frame(izquierda, bg="white")
+        marco_habitaciones.pack(fill="both", expand=True)
         self.lista_habitaciones = ttk.Treeview(
-            izquierda,
+            marco_habitaciones,
             columns=("codigo", "numero", "camas"),
             show="headings",
             selectmode="browse",
@@ -73,7 +75,13 @@ class HabitacionesCamas(tk.Frame):
         self.lista_habitaciones.column("codigo", width=90)
         self.lista_habitaciones.column("numero", width=140)
         self.lista_habitaciones.column("camas", width=100)
-        self.lista_habitaciones.pack(fill="both", expand=True)
+        barra_habitaciones = ttk.Scrollbar(
+            marco_habitaciones, orient="vertical", command=self.lista_habitaciones.yview
+        )
+        self.lista_habitaciones.configure(yscrollcommand=barra_habitaciones.set)
+        configurar_rueda_vertical(self.lista_habitaciones)
+        self.lista_habitaciones.pack(side="left", fill="both", expand=True)
+        barra_habitaciones.pack(side="right", fill="y")
         self.lista_habitaciones.bind("<<TreeviewSelect>>", self.seleccionar_habitacion)
 
         tk.Label(
@@ -100,8 +108,10 @@ class HabitacionesCamas(tk.Frame):
             pady=8
         ).pack(anchor="w", pady=(0, 10))
 
+        marco_camas = tk.Frame(derecha, bg="white")
+        marco_camas.pack(fill="both", expand=True)
         self.tabla_camas = ttk.Treeview(
-            derecha,
+            marco_camas,
             columns=("codigo", "estado"),
             show="headings",
             selectmode="browse",
@@ -111,7 +121,13 @@ class HabitacionesCamas(tk.Frame):
         self.tabla_camas.heading("estado", text="Estado")
         self.tabla_camas.column("codigo", width=120)
         self.tabla_camas.column("estado", width=180)
-        self.tabla_camas.pack(fill="both", expand=True)
+        barra_camas = ttk.Scrollbar(
+            marco_camas, orient="vertical", command=self.tabla_camas.yview
+        )
+        self.tabla_camas.configure(yscrollcommand=barra_camas.set)
+        configurar_rueda_vertical(self.tabla_camas)
+        self.tabla_camas.pack(side="left", fill="both", expand=True)
+        barra_camas.pack(side="right", fill="y")
 
         controles = tk.Frame(derecha, bg="white")
         controles.pack(anchor="w", pady=(10, 0))
