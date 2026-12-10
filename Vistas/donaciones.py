@@ -13,7 +13,8 @@ from Funciones import alimentos, donaciones, donantes
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (clave_texto, fecha_a_texto, limpiar_texto, validar_cantidad,
                                     validar_cantidad_segun_unidad, validar_fecha, validar_fecha_vencimiento)
-from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, formato_fecha, vaciar_tabla
+from Vistas.componentes import (barra_superior, crear_boton, crear_tabla, fecha_texto,
+                               formato_fecha, vaciar_tabla)
 
 TIPOS = ("Donación", "Compra")
 
@@ -62,7 +63,7 @@ class Donaciones(tk.Frame):
         fila_origen.grid(row=1, column=1, sticky="w", padx=(0, 20), pady=(2, 10))
         self.origen = ttk.Combobox(fila_origen, state="readonly", width=30)
         self.origen.pack(side="left")
-        self.boton_nuevo = tk.Button(fila_origen, text="Nuevo...", command=self.nuevo_donante)
+        self.boton_nuevo = crear_boton(fila_origen, text="Nuevo...", command=self.nuevo_donante)
         self.boton_nuevo.pack(side="left", padx=6)
 
         tk.Label(cabecera, text="Fecha (automática)", bg="white").grid(row=0, column=2, sticky="w")
@@ -119,9 +120,13 @@ class Donaciones(tk.Frame):
 
         acciones_producto = tk.Frame(producto, bg="white")
         acciones_producto.grid(row=1, column=5, sticky="w", pady=(2, 8))
-        self.boton_agregar = tk.Button(acciones_producto, text="Agregar a la lista", command=self.agregar_item)
+        self.boton_agregar = crear_boton(
+            acciones_producto, tipo="principal", text="Agregar a la lista", command=self.agregar_item
+        )
         self.boton_agregar.pack(side="left")
-        self.boton_cancelar = tk.Button(acciones_producto, text="Cancelar edición", command=self.salir_edicion)
+        self.boton_cancelar = crear_boton(
+            acciones_producto, text="Cancelar edición", command=self.salir_edicion
+        )
 
         tk.Label(t, text="El número de lote se asigna automáticamente (L + fecha + número). "
                          "El vencimiento y el costo del lote (en compras) son obligatorios.",
@@ -130,8 +135,11 @@ class Donaciones(tk.Frame):
         fila_catalogo.pack(anchor="w")
         self.lbl_catalogo = tk.Label(fila_catalogo, text="", bg="white", font=("Arial", 9, "italic"))
         self.lbl_catalogo.pack(side="left")
-        self.boton_catalogo = tk.Button(fila_catalogo, text="Agregar alimento al catálogo…",
-                                        command=lambda: self.controlador.abrir_modulo("Inventario"))
+        self.boton_catalogo = crear_boton(
+            fila_catalogo,
+            text="Agregar alimento al catálogo…",
+            command=lambda: self.controlador.abrir_modulo("Inventario")
+        )
         self.lbl_ultimo = tk.Label(t, text="", bg="white", font=("Arial", 9, "bold"))
         self.lbl_ultimo.pack(anchor="w", pady=(2, 0))
 
@@ -143,10 +151,13 @@ class Donaciones(tk.Frame):
 
         acciones = tk.Frame(t, bg="white")
         acciones.pack(fill="x")
-        tk.Button(acciones, text="Editar", command=self.editar_item, padx=14, pady=6).pack(side="left")
-        tk.Button(acciones, text="Eliminar", command=self.eliminar_item, padx=14, pady=6).pack(side="left", padx=10)
-        tk.Button(acciones, text="Limpiar todo", command=self.limpiar_todo, padx=14, pady=6).pack(side="left")
-        tk.Button(acciones, text="Registrar ingreso", command=self.registrar, padx=24, pady=8).pack(side="right")
+        crear_boton(acciones, text="Editar", command=self.editar_item, padx=14, pady=6).pack(side="left")
+        crear_boton(acciones, tipo="peligro", text="Eliminar", command=self.eliminar_item,
+                    padx=14, pady=6).pack(side="left", padx=10)
+        crear_boton(acciones, text="Limpiar todo", command=self.limpiar_todo,
+                    padx=14, pady=6).pack(side="left")
+        crear_boton(acciones, tipo="principal", text="Registrar ingreso", command=self.registrar,
+                    padx=24, pady=8).pack(side="right")
 
     # ---------- permisos ----------
     def aplicar_permisos(self):
@@ -261,8 +272,9 @@ class Donaciones(tk.Frame):
 
         botones = tk.Frame(ventana, bg="white")
         botones.grid(row=6, column=0, sticky="e")
-        tk.Button(botones, text="Guardar", command=guardar, padx=14).pack(side="left", padx=(0, 8))
-        tk.Button(botones, text="Cancelar", command=ventana.destroy, padx=14).pack(side="left")
+        crear_boton(botones, tipo="principal", text="Guardar", command=guardar,
+                    padx=14).pack(side="left", padx=(0, 8))
+        crear_boton(botones, text="Cancelar", command=ventana.destroy, padx=14).pack(side="left")
 
     # ---------- categoria -> alimento (desplegables dependientes) ----------
     def cargar_alimentos(self):
@@ -486,7 +498,8 @@ class Donaciones(tk.Frame):
         self.hist_hasta = formato_fecha(tk.Entry(filtros, width=11))
         self.hist_hasta.pack(side="left", padx=(6, 10))
         self.hist_hasta.bind("<KeyRelease>", self.fecha_historial_escrita)
-        tk.Button(filtros, text="Limpiar filtros", command=self.limpiar_filtros_historial).pack(side="left", padx=6)
+        crear_boton(filtros, text="Limpiar filtros",
+                    command=self.limpiar_filtros_historial).pack(side="left", padx=6)
 
         marco_tabla, self.tabla_historial = crear_tabla(t, [
             ("codigo", "Código", 90), ("fecha", "Fecha", 90), ("tipo", "Tipo", 80),

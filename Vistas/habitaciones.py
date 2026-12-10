@@ -8,6 +8,7 @@ from Funciones.camas import (
     obtener_camas,
     resumen_habitacion,
 )
+from Vistas.componentes import crear_boton
 
 
 class HabitacionesCamas(tk.Frame):
@@ -23,7 +24,7 @@ class HabitacionesCamas(tk.Frame):
         derecha = tk.Frame(marco, bg="white")
         derecha.pack(side="left", fill="both", expand=True, padx=(15, 0))
 
-        tk.Button(
+        crear_boton(
             derecha,
             text="← Menú principal",
             command=lambda: controlador.mostrar("Principal")
@@ -44,8 +45,9 @@ class HabitacionesCamas(tk.Frame):
         self.descripcion_habitacion = tk.Entry(izquierda)
         self.descripcion_habitacion.pack(fill="x", pady=(5, 10))
 
-        tk.Button(
+        crear_boton(
             izquierda,
+            tipo="principal",
             text="Crear habitación",
             command=self.crear_habitacion,
             padx=20,
@@ -89,8 +91,9 @@ class HabitacionesCamas(tk.Frame):
         )
         self.resumen.pack(anchor="w", pady=(0, 10))
 
-        tk.Button(
+        crear_boton(
             derecha,
+            tipo="principal",
             text="Agregar cama",
             command=self.agregar_cama,
             padx=20,
@@ -112,17 +115,19 @@ class HabitacionesCamas(tk.Frame):
 
         controles = tk.Frame(derecha, bg="white")
         controles.pack(anchor="w", pady=(10, 0))
-        tk.Button(
+        crear_boton(
             controles,
+            tipo="principal",
             text="Disponible",
             command=lambda: self.cambiar_estado("HABILITADA")
         ).grid(row=0, column=0)
-        tk.Button(
+        crear_boton(
             controles,
+            tipo="alerta",
             text="Mantenimiento",
             command=lambda: self.cambiar_estado("MANTENIMIENTO")
         ).grid(row=0, column=1, padx=5)
-        tk.Button(
+        crear_boton(
             controles,
             text="Inactiva",
             command=lambda: self.cambiar_estado("INACTIVA")

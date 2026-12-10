@@ -10,6 +10,7 @@ from Funciones.ocupaciones import (
     obtener_ocupaciones_activas,
     registrar_salida,
 )
+from Vistas.componentes import crear_boton
 
 
 class Ocupaciones(tk.Frame):
@@ -20,7 +21,7 @@ class Ocupaciones(tk.Frame):
         marco = tk.Frame(self, bg="white", padx=30, pady=25)
         marco.pack(fill="both", expand=True)
 
-        tk.Button(
+        crear_boton(
             marco,
             text="← Menú principal",
             command=lambda: controlador.mostrar("Principal")
@@ -67,8 +68,9 @@ class Ocupaciones(tk.Frame):
             row=2, column=0, columnspan=3, sticky="w", pady=(12, 0)
         )
 
-        tk.Button(
+        crear_boton(
             asignacion,
+            tipo="principal",
             text="Asignar cama",
             command=self.asignar_cama,
             padx=20,
@@ -112,8 +114,9 @@ class Ocupaciones(tk.Frame):
         self.tabla.column("ingreso", width=180)
         self.tabla.pack(fill="both", expand=True, pady=(5, 10))
 
-        tk.Button(
+        crear_boton(
             marco,
+            tipo="alerta",
             text="Registrar salida",
             command=self.registrar_salida,
             padx=20,

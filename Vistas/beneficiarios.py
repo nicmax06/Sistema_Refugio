@@ -7,7 +7,7 @@ from Funciones.beneficiarios import ESTADOS_FILTRO
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (validar_documento, validar_fecha_nacimiento, validar_nombre,
                                     validar_telefono, validar_texto_libre)
-from Vistas.componentes import formato_fecha
+from Vistas.componentes import crear_boton, formato_fecha
 
 # Importa las funciones necesarias para que la vista trabaje con MySQL
 from Funciones.beneficiarios import (
@@ -162,11 +162,10 @@ class Beneficiarios(tk.Frame):
         )
 
         # Boton para guardar o actualizar segun el modo actual
-        self.boton_guardar = tk.Button(
+        self.boton_guardar = crear_boton(
             self.formulario,
+            tipo="principal",
             text="Guardar",
-            bg="#222222",
-            fg="white",
             command=self.guardar_desde_formulario,
             padx=20,
             pady=8
@@ -174,7 +173,7 @@ class Beneficiarios(tk.Frame):
         self.boton_guardar.grid(row=13, column=0, sticky="w")
 
         # Boton que limpia el formulario cuando el usuario lo solicita
-        tk.Button(
+        crear_boton(
             self.formulario,
             text="Limpiar",
             command=self.limpiar_formulario,
@@ -184,7 +183,7 @@ class Beneficiarios(tk.Frame):
 
     def crear_lista(self):
         # Boton para volver al panel principal
-        tk.Button(
+        crear_boton(
             self.lista,
             text="← Menú principal",
             command=self.volver_principal
@@ -240,7 +239,7 @@ class Beneficiarios(tk.Frame):
         botones_lista = tk.Frame(self.lista, bg="white")
         botones_lista.pack(anchor="w", pady=(15, 0))
 
-        tk.Button(
+        crear_boton(
             botones_lista,
             text="Editar",
             command=self.editar_seleccionado,
@@ -249,8 +248,9 @@ class Beneficiarios(tk.Frame):
         ).grid(row=0, column=0)
 
         # Retirar = baja logica (no se borra nada); solo el administrador
-        self.boton_retirar = tk.Button(
+        self.boton_retirar = crear_boton(
             botones_lista,
+            tipo="peligro",
             text="Retirar",
             command=self.eliminar_seleccionado,
             padx=20,
@@ -258,8 +258,9 @@ class Beneficiarios(tk.Frame):
         )
         self.boton_retirar.grid(row=0, column=1, padx=(15, 0))
 
-        self.boton_reactivar = tk.Button(
+        self.boton_reactivar = crear_boton(
             botones_lista,
+            tipo="principal",
             text="Reactivar",
             command=self.reactivar_seleccionado,
             padx=20,

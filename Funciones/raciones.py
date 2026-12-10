@@ -32,6 +32,17 @@ def entregadas_hoy(cur):
 
 
 @bd
+def resumen_entregas_hoy(cur):
+    """Devuelve las cantidades entregadas hoy agrupadas por tipo de comida."""
+    cur.execute(
+        "SELECT tipo_comida, COALESCE(SUM(cantidad), 0) AS total FROM raciones "
+        "WHERE fecha_entrega = CURDATE() GROUP BY tipo_comida"
+    )
+    totales = {fila["tipo_comida"]: int(fila["total"]) for fila in cur.fetchall()}
+    return {nombre: totales.get(tipo, 0) for nombre, tipo in MAPA_COMIDAS.items()}
+
+
+@bd
 def promedio_historico(cur, dias=7):
     """Promedio diario de raciones por tipo de comida en los ultimos 'dias' dias (incluye hoy)."""
     cur.execute(

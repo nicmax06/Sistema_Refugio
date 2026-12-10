@@ -12,7 +12,8 @@ from Funciones import alimentos, inventarios, raciones
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (clave_texto, fecha_a_texto, limpiar_texto, validar_cantidad,
                                     validar_entero, validar_fecha)
-from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, formato_fecha, vaciar_tabla
+from Vistas.componentes import (barra_superior, crear_boton, crear_tabla, fecha_texto,
+                               formato_fecha, vaciar_tabla)
 
 MARCADO, SIN_MARCAR = "☑", "☐"
 
@@ -40,7 +41,12 @@ class Raciones(tk.Frame):
                                                   ("TE", "Té"), ("CENA", "Cena"),
                                                   ("TOTAL", "Total diario (promedio)"))):
             plan.columnconfigure(columna, weight=1)
-            tarjeta = tk.Frame(plan, bg="white", highlightbackground="black", highlightthickness=1)
+            tarjeta = tk.Frame(
+                plan,
+                bg="white",
+                highlightbackground="#DDE7E3",
+                highlightthickness=1
+            )
             tarjeta.grid(row=0, column=columna, sticky="ew", padx=6)
             tk.Label(tarjeta, text=texto, bg="white").pack(side="left", padx=10, pady=6)
             self.lbl_plan[clave] = tk.Label(tarjeta, text="0", bg="white", font=("Arial", 12, "bold"))
@@ -63,8 +69,14 @@ class Raciones(tk.Frame):
 
         pie = tk.Frame(marco, bg="white")
         pie.pack(fill="x", pady=(10, 0))
-        tk.Button(pie, text="Confirmar registro de raciones y consumo", command=self.confirmar_registro,
-                  padx=24, pady=8).pack(side="right")
+        crear_boton(
+            pie,
+            tipo="principal",
+            text="Confirmar registro de raciones y consumo",
+            command=self.confirmar_registro,
+            padx=24,
+            pady=8
+        ).pack(side="right")
 
     # ================= SECCION A =================
     def crear_seccion_a(self):
@@ -112,8 +124,10 @@ class Raciones(tk.Frame):
         self.buscar_alojado = tk.Entry(fila_busqueda)
         self.buscar_alojado.pack(side="left", fill="x", expand=True)
         self.buscar_alojado.bind("<KeyRelease>", lambda e: self.cargar_disponibles())
-        tk.Button(fila_busqueda, text="Marcar todos", command=self.marcar_todos).pack(side="left", padx=(8, 4))
-        tk.Button(fila_busqueda, text="Desmarcar todos", command=self.desmarcar_todos).pack(side="left")
+        crear_boton(fila_busqueda, text="Marcar todos", command=self.marcar_todos).pack(
+            side="left", padx=(8, 4)
+        )
+        crear_boton(fila_busqueda, text="Desmarcar todos", command=self.desmarcar_todos).pack(side="left")
 
         marco_tabla, self.tabla_alojados = crear_tabla(
             a, [("marca", "✔", 40), ("codigo", "Código", 90), ("nombre", "Beneficiario", 260)],
@@ -235,7 +249,9 @@ class Raciones(tk.Frame):
         self.cantidad.grid(row=1, column=2, padx=(0, 8))
         self.lbl_unidad = tk.Label(fila, text="", bg="white", width=8, anchor="w")
         self.lbl_unidad.grid(row=1, column=3, padx=(0, 8))
-        tk.Button(fila, text="Agregar a la lista", command=self.agregar_a_lista).grid(row=1, column=4)
+        crear_boton(
+            fila, tipo="principal", text="Agregar a la lista", command=self.agregar_a_lista
+        ).grid(row=1, column=4)
 
         tk.Label(b, text="Lista de alimentos y lotes SUGERIDOS (FEFO: primero vence, primero sale)",
                  bg="white").grid(row=2, column=0, sticky="w")
@@ -247,9 +263,12 @@ class Raciones(tk.Frame):
 
         botones = tk.Frame(b, bg="white")
         botones.grid(row=4, column=0, sticky="w")
-        tk.Button(botones, text="Confirmar lote", command=self.confirmar_lote, padx=10).pack(side="left")
-        tk.Button(botones, text="Cambiar lote", command=self.cambiar_lote, padx=10).pack(side="left", padx=8)
-        tk.Button(botones, text="Eliminar", command=self.quitar_linea, padx=10).pack(side="left")
+        crear_boton(botones, tipo="principal", text="Confirmar lote",
+                    command=self.confirmar_lote, padx=10).pack(side="left")
+        crear_boton(botones, text="Cambiar lote", command=self.cambiar_lote,
+                    padx=10).pack(side="left", padx=8)
+        crear_boton(botones, tipo="peligro", text="Eliminar",
+                    command=self.quitar_linea, padx=10).pack(side="left")
         self.lbl_total_lineas = tk.Label(b, text="Total de alimentos en lista: 0", bg="white", font=("Arial", 9, "bold"))
         self.lbl_total_lineas.grid(row=5, column=0, sticky="w", pady=(6, 0))
 
@@ -390,8 +409,9 @@ class Raciones(tk.Frame):
 
         botones = tk.Frame(ventana, bg="white")
         botones.pack(anchor="e", pady=(12, 0))
-        tk.Button(botones, text="Aceptar", command=aceptar, padx=14).pack(side="left", padx=(0, 8))
-        tk.Button(botones, text="Cancelar", command=ventana.destroy, padx=14).pack(side="left")
+        crear_boton(botones, tipo="principal", text="Aceptar", command=aceptar,
+                    padx=14).pack(side="left", padx=(0, 8))
+        crear_boton(botones, text="Cancelar", command=ventana.destroy, padx=14).pack(side="left")
 
     # ================= confirmar todo =================
     def confirmar_registro(self):

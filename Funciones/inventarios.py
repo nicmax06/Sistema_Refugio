@@ -87,6 +87,25 @@ def contar_por_vencer(cur, dias=DIAS_ALERTA):
     return int(cur.fetchone()["total"])
 
 
+@bd
+def resumen_por_vencer(cur, dias=DIAS_ALERTA):
+    """Devuelve el total de alertas y sus lotes ordenados por vencimiento."""
+    condicion = (
+        "i.cantidad > 0 AND i.fecha_vencimiento IS NOT NULL "
+        "AND i.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL %s DAY)"
+    )
+    cur.execute(f"SELECT COUNT(*) AS total FROM inventarios i WHERE {condicion}", (dias,))
+    total = int(cur.fetchone()["total"])
+    cur.execute(
+        "SELECT a.nombre AS alimento, i.lote, i.cantidad, a.unidad, i.fecha_vencimiento, "
+        "DATEDIFF(i.fecha_vencimiento, CURDATE()) AS dias "
+        "FROM inventarios i JOIN alimentos a ON a.id_alimento = i.id_alimento "
+        f"WHERE {condicion} "
+        "ORDER BY i.fecha_vencimiento, a.nombre, i.lote",
+        (dias,))
+    return {"total": total, "lotes": cur.fetchall()}
+
+
 def raciones_estimadas(cantidad, raciones_por_unidad):
     """Estimacion INDIVIDUAL de un alimento: cuantas raciones rinde esa cantidad. Es solo una referencia;
     no se suman los alimentos entre si (no son equivalentes ni tienen la misma unidad)."""

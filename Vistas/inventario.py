@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 from Funciones import alimentos, inventarios
 from Funciones.permisos import es_admin
 from Funciones.validaciones import validar_cantidad
-from Vistas.componentes import barra_superior, crear_tabla, fecha_texto, vaciar_tabla
+from Vistas.componentes import barra_superior, crear_boton, crear_tabla, fecha_texto, vaciar_tabla
 
 
 class Inventario(tk.Frame):
@@ -61,7 +61,15 @@ class Inventario(tk.Frame):
             ("cantidad", "Cantidad", 80), ("unidad", "Unidad", 70), ("vence", "Vencimiento", 110),
             ("dias", "Días restantes", 100), ("estado", "Estado", 190)], altura=14)
         marco_tabla.pack(fill="both", expand=True)
-        self.tabla_lotes.tag_configure("alerta", font=("Arial", 10, "bold"))
+        self.tabla_lotes.tag_configure(
+            "vencido", foreground="#9F3939", background="#FDECEC", font=("Arial", 10, "bold")
+        )
+        self.tabla_lotes.tag_configure(
+            "urgente", foreground="#805400", background="#FFF4D6", font=("Arial", 10, "bold")
+        )
+        self.tabla_lotes.tag_configure(
+            "por_vencer", foreground="#805400", background="#FFF9E8", font=("Arial", 10, "bold")
+        )
 
     def cargar_lotes(self):
         correcto, filas = inventarios.listar_lotes(self.busqueda.get(), self.filtro_estado.get(), self.filtro_categoria.get())
@@ -69,10 +77,15 @@ class Inventario(tk.Frame):
             messagebox.showerror("Error", filas)
             return
         vaciar_tabla(self.tabla_lotes)
+        etiquetas_estado = {
+            inventarios.ESTADO_VENCIDO: ("vencido",),
+            inventarios.ESTADO_URGENTE: ("urgente",),
+            inventarios.ESTADO_POR_VENCER: ("por_vencer",),
+        }
         for f in filas:
-            etiqueta = ("alerta",) if f["estado"] in inventarios.ESTADOS_RIESGO else ()
             self.tabla_lotes.insert(
-                "", tk.END, iid=str(f["id_inventario"]), tags=etiqueta,
+                "", tk.END, iid=str(f["id_inventario"]),
+                tags=etiquetas_estado.get(f["estado"], ()),
                 values=(f["alimento"], f["categoria"], f["lote"], f"{f['cantidad']:.2f}", f["unidad"],
                         fecha_texto(f["fecha_vencimiento"], "Sin vencimiento"),
                         "" if f["dias"] is None else f["dias"], f["estado"]))
@@ -113,9 +126,12 @@ class Inventario(tk.Frame):
 
         botones = tk.Frame(form, bg="white")
         botones.grid(row=11, column=0, sticky="w")
-        self.boton_guardar = tk.Button(botones, text="Guardar", command=self.guardar_alimento, padx=20, pady=6)
+        self.boton_guardar = crear_boton(
+            botones, tipo="principal", text="Guardar", command=self.guardar_alimento, padx=20, pady=6
+        )
         self.boton_guardar.pack(side="left")
-        tk.Button(botones, text="Limpiar", command=self.limpiar_formulario, padx=20, pady=6).pack(side="left", padx=10)
+        crear_boton(botones, text="Limpiar", command=self.limpiar_formulario,
+                    padx=20, pady=6).pack(side="left", padx=10)
         self.lbl_permiso = tk.Label(form, text="", bg="white", font=("Arial", 9, "italic"))
         self.lbl_permiso.grid(row=12, column=0, sticky="w", pady=(8, 0))
 
@@ -146,7 +162,9 @@ class Inventario(tk.Frame):
             ("codigo", "Código", 90), ("nombre", "Nombre", 190), ("categoria", "Categoría", 150),
             ("unidad", "Unidad", 80), ("raciones", "Raciones/unidad", 120)], altura=12)
         marco_tabla.pack(fill="both", expand=True)
-        self.boton_editar = tk.Button(lista, text="Editar", command=self.editar_seleccionado, padx=20, pady=6)
+        self.boton_editar = crear_boton(
+            lista, text="Editar", command=self.editar_seleccionado, padx=20, pady=6
+        )
         self.boton_editar.pack(anchor="w", pady=(10, 0))
 
     def cargar_catalogo(self):

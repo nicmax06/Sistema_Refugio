@@ -5,7 +5,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from Funciones import reportes
 from Funciones.validaciones import fecha_a_texto, validar_fecha
-from Vistas.componentes import barra_superior, crear_tabla, formato_fecha, vaciar_tabla
+from Vistas.componentes import barra_superior, crear_boton, crear_tabla, formato_fecha, vaciar_tabla
 
 try:
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -56,8 +56,10 @@ class Reportes(tk.Frame):
         self.hasta = formato_fecha(tk.Entry(controles, width=14))
         self.hasta.grid(row=1, column=3, padx=(0, 20))
 
-        tk.Button(controles, text="Generar", command=self.generar, padx=18, pady=4).grid(row=1, column=4, padx=(0, 8))
-        tk.Button(controles, text="Exportar a CSV", command=self.exportar, padx=12, pady=4).grid(row=1, column=5)
+        crear_boton(controles, tipo="principal", text="Generar", command=self.generar,
+                    padx=18, pady=4).grid(row=1, column=4, padx=(0, 8))
+        crear_boton(controles, text="Exportar a CSV", command=self.exportar,
+                    padx=12, pady=4).grid(row=1, column=5)
         self.cambio_controles()
 
         # ---------- indicadores + grafica ----------

@@ -5,12 +5,46 @@ from tkinter import ttk
 from Funciones.validaciones import formatear_fecha
 
 
+COLORES_BOTONES = {
+    "principal": ("#3B8068", "white", "#315D4B"),
+    "peligro": ("#B84A4A", "white", "#9F3939"),
+    "alerta": ("#9A6500", "white", "#805400"),
+    "secundario": ("#EBF3F0", "#3B5249", "#D8E8E2"),
+}
+
+
+def crear_boton(padre, tipo="secundario", **opciones):
+    """Crea un botón con un color suave acorde a la función de la acción."""
+    fondo, texto, hover = COLORES_BOTONES[tipo]
+    opciones.setdefault("bg", fondo)
+    opciones.setdefault("fg", texto)
+    opciones.setdefault("activebackground", hover)
+    opciones.setdefault("activeforeground", texto)
+    opciones.setdefault("disabledforeground", "#94A3A8")
+    opciones.setdefault("relief", "flat")
+    opciones.setdefault("bd", 0)
+    opciones.setdefault("cursor", "hand2")
+    boton = tk.Button(padre, **opciones)
+    boton.bind(
+        "<Enter>",
+        lambda _evento: boton.configure(bg=hover) if boton["state"] == "normal" else None
+    )
+    boton.bind(
+        "<Leave>",
+        lambda _evento: boton.configure(bg=fondo) if boton["state"] == "normal" else None
+    )
+    return boton
+
+
 def barra_superior(padre, controlador, titulo):
     """Fila con el titulo a la izquierda y el boton '← Menú principal' a la derecha."""
     barra = tk.Frame(padre, bg="white")
     tk.Label(barra, text=titulo, bg="white", font=("Arial", 20, "bold")).pack(side="left")
-    tk.Button(barra, text="← Menú principal",
-              command=lambda: controlador.mostrar("Principal")).pack(side="right")
+    crear_boton(
+        barra,
+        text="← Menú principal",
+        command=lambda: controlador.mostrar("Principal")
+    ).pack(side="right")
     return barra
 
 

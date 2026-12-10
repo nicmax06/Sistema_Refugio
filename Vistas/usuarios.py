@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 from Funciones import usuarios
 from Funciones.permisos import nombre_rol
 from Funciones.validaciones import fecha_a_texto, validar_fecha
-from Vistas.componentes import barra_superior, crear_tabla, formato_fecha, vaciar_tabla
+from Vistas.componentes import barra_superior, crear_boton, crear_tabla, formato_fecha, vaciar_tabla
 
 
 class Usuarios(tk.Frame):
@@ -48,7 +48,8 @@ class Usuarios(tk.Frame):
         self.rol = ttk.Combobox(form, values=("ADMINISTRADOR", "TRABAJADOR"), state="readonly")
         self.rol.set("TRABAJADOR")
         self.rol.grid(row=8, column=0, sticky="ew", pady=(2, 14))
-        tk.Button(form, text="Crear usuario", command=self.crear_usuario, padx=18, pady=6).grid(row=9, column=0, sticky="w")
+        crear_boton(form, tipo="principal", text="Crear usuario", command=self.crear_usuario,
+                    padx=18, pady=6).grid(row=9, column=0, sticky="w")
 
         lista = tk.Frame(t, bg="white")
         lista.pack(side="left", fill="both", expand=True)
@@ -57,8 +58,12 @@ class Usuarios(tk.Frame):
         marco_tabla.pack(fill="both", expand=True)
         botones = tk.Frame(lista, bg="white")
         botones.pack(anchor="w", pady=(10, 0))
-        tk.Button(botones, text="Activar", command=lambda: self.cambiar_estado(True), padx=16, pady=6).pack(side="left")
-        tk.Button(botones, text="Desactivar", command=lambda: self.cambiar_estado(False), padx=16, pady=6).pack(side="left", padx=10)
+        crear_boton(botones, tipo="principal", text="Activar",
+                    command=lambda: self.cambiar_estado(True), padx=16, pady=6).pack(side="left")
+        crear_boton(botones, tipo="peligro", text="Desactivar",
+                    command=lambda: self.cambiar_estado(False), padx=16, pady=6).pack(
+                        side="left", padx=10
+                    )
 
     def cargar_usuarios(self):
         correcto, filas = usuarios.listar_usuarios(self.controlador.usuario)
@@ -108,7 +113,8 @@ class Usuarios(tk.Frame):
         tk.Label(filtros, text="Hasta (dd/mm/aaaa)", bg="white").pack(side="left")
         self.hasta = formato_fecha(tk.Entry(filtros, width=14))
         self.hasta.pack(side="left", padx=(8, 15))
-        tk.Button(filtros, text="Consultar", command=self.cargar_accesos, padx=14).pack(side="left")
+        crear_boton(filtros, tipo="principal", text="Consultar",
+                    command=self.cargar_accesos, padx=14).pack(side="left")
         self.desde.insert(0, fecha_a_texto(date.today() - timedelta(days=6)))
         self.hasta.insert(0, fecha_a_texto(date.today()))
 
