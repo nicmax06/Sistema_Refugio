@@ -153,6 +153,12 @@ class HabitacionesCamas(tk.Frame):
         if not numero:
             messagebox.showwarning("Dato necesario", "Ingresa el número de habitación.")
             return
+        if not (numero.isascii() and numero.isdigit()):
+            messagebox.showwarning(
+                "Dato inválido",
+                "El número de habitación solo puede contener dígitos."
+            )
+            return
         correcto, resultado = crear_habitacion(numero, descripcion)
         if correcto:
             self.numero_habitacion.delete(0, tk.END)

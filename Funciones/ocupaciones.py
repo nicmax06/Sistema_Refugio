@@ -146,7 +146,7 @@ def obtener_ocupaciones_activas():
             JOIN habitaciones h ON h.id_habitacion = c.id_habitacion
             JOIN beneficiarios b ON b.id_beneficiario = o.id_beneficiario
             WHERE o.fecha_salida IS NULL
-            ORDER BY o.fecha_ingreso DESC
+            ORDER BY o.id_ocupacion DESC
         """)
         return True, cursor.fetchall()
     except Error as error:

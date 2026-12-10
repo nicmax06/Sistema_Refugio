@@ -41,8 +41,8 @@ def _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero
         if calcular_edad(fecha_nacimiento) > EDAD_MAXIMA:
             raise ErrorNegocio(f"La fecha de nacimiento no es razonable (más de {EDAD_MAXIMA} años).")
 
-    if tipo_beneficiario not in ("ALOJADO", "EXTERNO"):
-        raise ErrorNegocio("El tipo de beneficiario no es válido.")
+    if tipo_beneficiario != "ALOJADO":
+        raise ErrorNegocio("Solo se registran beneficiarios alojados.")
     ok, telefono = validar_telefono(telefono)
     if not ok:
         raise ErrorNegocio(telefono)
@@ -75,8 +75,6 @@ def guardar_registro(cur, nombres, apellido_paterno, apellido_materno, tipo_docu
                      fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones):
     datos = _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
                      fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones)
-    if datos[6] != "ALOJADO":
-        raise ErrorNegocio("Solo se registran beneficiarios alojados. Los externos se cuentan en Raciones.")
     _documento_libre(cur, datos[4])
     # El codigo se genera a partir del id (que es unico), asi dos registros simultaneos nunca repiten codigo.
     cur.execute(

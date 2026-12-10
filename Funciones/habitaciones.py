@@ -35,6 +35,8 @@ def crear_habitacion(numero, descripcion):
     descripcion = (descripcion or "").strip()
     if not numero:
         return False, "Ingresa el número de habitación."
+    if not (numero.isascii() and numero.isdigit()):
+        return False, "El número de habitación solo puede contener dígitos."
     if len(numero) > 20:
         return False, "El número de habitación no puede superar 20 caracteres."
     if len(descripcion) > 150:

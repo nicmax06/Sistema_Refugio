@@ -179,3 +179,12 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 - **Seguridad en dos capas:** La interfaz oculta o desactiva acciones no autorizadas y las funciones internas rechazan ejecuciones indebidas mediante mensajes controlados sin generar errores.
 - **Mapeo de roles:** En base de datos se mantienen `ADMINISTRADOR` y `ENCARGADO`, presentándose este último como `TRABAJADOR` en la interfaz.
 - **Compatibilidad y pruebas:** Se ajustaron las vistas existentes a las nuevas funciones (eliminando el cálculo global de *raciones disponibles*), se actualizaron las pruebas unitarias para reportes, validaciones, categorías sin duplicados, lote automático y estimación por alimento, y se verificó la sintaxis y los flujos de validación de forma simulada antes de la ejecución en base de datos real.
+
+---
+
+## 10 de Diciembre de 2026 - Validaciones de habitaciones y filtros de consulta
+- **Habitaciones (`Vistas/habitaciones.py`, `Funciones/habitaciones.py`):** Se rechaza el guardado de números de habitación que contengan letras u otros caracteres no numéricos; la validación también se aplica en la función de guardado para proteger la operación aunque se invoque fuera del formulario.
+- **Inventario y Ocupaciones (`Vistas/inventario.py`, `Vistas/ocupaciones.py`):** Se agregaron un filtro por categoría al catálogo de alimentos y una búsqueda de ocupaciones activas por código, cama, habitación o beneficiario, sin modificar consultas ni estructura de la base de datos.
+- **Orden de consultas (`Funciones/ocupaciones.py`, `Vistas/inventario.py`):** Las ocupaciones activas se muestran por ID descendente y el catálogo por código ascendente; el orden del catálogo de alimentos utilizado en otros formularios se conserva.
+- **Datos de ejemplo (`base_de_datos/datos_ejemplo_albergue_remar_corregido_v3.sql`):** Se agregó la habitación 101 y sus cuatro camas, necesarias para que carguen las primeras tres ocupaciones; se corrigieron los conteos, la forma de documentos de pasaporte y la consulta de comprobación final.
+- **Categorías de alimentos (`Funciones/alimentos.py`):** Se habilitaron las categorías presentes en ambos conjuntos de datos de ejemplo para que también puedan seleccionarse al editar los alimentos.

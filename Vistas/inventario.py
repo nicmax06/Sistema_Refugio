@@ -121,10 +121,27 @@ class Inventario(tk.Frame):
 
         lista = tk.Frame(t, bg="white")
         lista.pack(side="left", fill="both", expand=True)
-        tk.Label(lista, text="Buscar por nombre o código", bg="white").pack(anchor="w")
-        self.buscar_alimento = tk.Entry(lista)
-        self.buscar_alimento.pack(fill="x", pady=(2, 10))
+        filtros_catalogo = tk.Frame(lista, bg="white")
+        filtros_catalogo.pack(fill="x", pady=(0, 10))
+        tk.Label(filtros_catalogo, text="Buscar por nombre o código", bg="white").pack(anchor="w")
+        self.buscar_alimento = tk.Entry(filtros_catalogo)
+        self.buscar_alimento.pack(fill="x", pady=(2, 6))
         self.buscar_alimento.bind("<KeyRelease>", lambda e: self.cargar_catalogo())
+        fila_categoria = tk.Frame(filtros_catalogo, bg="white")
+        fila_categoria.pack(fill="x")
+        tk.Label(fila_categoria, text="Categoría", bg="white").pack(side="left")
+        self.filtro_categoria_catalogo = ttk.Combobox(
+            fila_categoria,
+            values=("Todas",),
+            state="readonly",
+            width=20
+        )
+        self.filtro_categoria_catalogo.set("Todas")
+        self.filtro_categoria_catalogo.pack(side="left", padx=(8, 0))
+        self.filtro_categoria_catalogo.bind(
+            "<<ComboboxSelected>>",
+            lambda e: self.cargar_catalogo()
+        )
         marco_tabla, self.tabla_catalogo = crear_tabla(lista, [
             ("codigo", "Código", 90), ("nombre", "Nombre", 190), ("categoria", "Categoría", 150),
             ("unidad", "Unidad", 80), ("raciones", "Raciones/unidad", 120)], altura=12)
@@ -133,10 +150,15 @@ class Inventario(tk.Frame):
         self.boton_editar.pack(anchor="w", pady=(10, 0))
 
     def cargar_catalogo(self):
-        correcto, filas = alimentos.listar_alimentos(self.buscar_alimento.get())
+        categoria = self.filtro_categoria_catalogo.get()
+        correcto, filas = alimentos.listar_alimentos(
+            self.buscar_alimento.get(),
+            None if categoria == "Todas" else categoria
+        )
         if not correcto:
             messagebox.showerror("Error", filas)
             return
+        filas.sort(key=lambda f: f["codigo"])
         vaciar_tabla(self.tabla_catalogo)
         for f in filas:
             self.tabla_catalogo.insert("", tk.END, iid=str(f["id_alimento"]),
@@ -206,9 +228,11 @@ class Inventario(tk.Frame):
         """Llena el desplegable con TODAS las categorias (mas la opcion 'Todas')."""
         correcto, categorias = alimentos.listar_categorias()
         if correcto:
-            self.filtro_categoria["values"] = ("Todas",) + tuple(categorias)
-            if self.filtro_categoria.get() not in self.filtro_categoria["values"]:
-                self.filtro_categoria.set("Todas")
+            valores = ("Todas",) + tuple(categorias)
+            for filtro in (self.filtro_categoria, self.filtro_categoria_catalogo):
+                filtro["values"] = valores
+                if filtro.get() not in valores:
+                    filtro.set("Todas")
 
     # ================= pestana 3: historial de entradas y consumos =================
     def crear_movimientos(self):

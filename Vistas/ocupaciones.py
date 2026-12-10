@@ -82,6 +82,15 @@ class Ocupaciones(tk.Frame):
             font=("Arial", 12, "bold")
         ).pack(anchor="w")
 
+        tk.Label(
+            marco,
+            text="Buscar por código, cama, habitación, beneficiario o fecha de ingreso",
+            bg="white"
+        ).pack(anchor="w", pady=(5, 0))
+        self.buscar_ocupaciones = tk.Entry(marco)
+        self.buscar_ocupaciones.pack(fill="x", pady=(2, 5))
+        self.buscar_ocupaciones.bind("<KeyRelease>", self.filtrar_ocupaciones)
+
         self.tabla = ttk.Treeview(
             marco,
             columns=("codigo", "cama", "habitacion", "beneficiario", "ingreso"),
@@ -114,6 +123,7 @@ class Ocupaciones(tk.Frame):
         self.beneficiarios_datos = {}
         self.camas_datos = {}
         self.habitaciones_datos = {}
+        self.ocupaciones_activas = []
         self.cargar()
 
     def al_mostrar(self):
@@ -159,9 +169,18 @@ class Ocupaciones(tk.Frame):
         if not correcto:
             messagebox.showerror("Error", resultado)
             return
+        self.ocupaciones_activas = resultado
+        self.filtrar_ocupaciones()
+
+    def filtrar_ocupaciones(self, event=None):
+        busqueda = self.buscar_ocupaciones.get().strip().casefold()
         for fila in self.tabla.get_children():
             self.tabla.delete(fila)
-        for id_ocupacion, codigo, cama, habitacion, beneficiario, ingreso in resultado:
+
+        for id_ocupacion, codigo, cama, habitacion, beneficiario, ingreso in self.ocupaciones_activas:
+            contenido = f"{codigo} {cama} {habitacion} {beneficiario} {ingreso}".casefold()
+            if busqueda not in contenido:
+                continue
             self.tabla.insert(
                 "", tk.END, iid=str(id_ocupacion),
                 values=(codigo, cama, habitacion, beneficiario, ingreso)

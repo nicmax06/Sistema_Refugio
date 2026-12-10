@@ -5,7 +5,9 @@ from Funciones.validaciones import clave_texto, limpiar_texto, validar_cantidad
 
 UNIDADES = ("kg", "litros", "unidades")
 CATEGORIAS = ("Cereales", "Lácteos", "Carnes", "Verduras y frutas", "Legumbres",
-              "Panadería", "Bebidas", "Otros")
+              "Panadería", "Bebidas", "Otros", "Aceites", "Condimentos", "Conservas",
+              "Endulzantes", "Frutas", "Infusiones", "Panificados", "Proteínas",
+              "Tubérculos", "Verduras")
 
 
 def normalizar_categoria(texto):
