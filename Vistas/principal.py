@@ -228,9 +228,15 @@ class Principal(tk.Frame):
         detalle.pack(fill="x", padx=14)
         lista = tk.Frame(marco, bg=fondo)
         lista.pack(fill="both", expand=True, padx=(14, 8), pady=(4, 10))
-        canvas = tk.Canvas(lista, bg=fondo, highlightthickness=0, height=105)
+        canvas = tk.Canvas(lista, bg=fondo, highlightthickness=0, height=135)
         self.canvas_vencimientos = canvas
-        scrollbar = ttk.Scrollbar(lista, orient="vertical", command=canvas.yview)
+        ttk.Style(self).configure("Panel.Vertical.TScrollbar", width=18)
+        scrollbar = ttk.Scrollbar(
+            lista,
+            orient="vertical",
+            command=canvas.yview,
+            style="Panel.Vertical.TScrollbar"
+        )
         canvas.configure(yscrollcommand=scrollbar.set)
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
@@ -244,7 +250,19 @@ class Principal(tk.Frame):
             "<Configure>",
             lambda evento: canvas.itemconfigure(ventana_contenido, width=evento.width)
         )
+        canvas.bind("<MouseWheel>", self.desplazar_vencimientos)
         return valor, detalle, contenido
+
+    def desplazar_vencimientos(self, evento):
+        unidades = max(1, abs(evento.delta) // 120)
+        direccion = -1 if evento.delta > 0 else 1
+        self.canvas_vencimientos.yview_scroll(direccion * unidades, "units")
+        return "break"
+
+    def vincular_rueda_vencimientos(self, widget):
+        widget.bind("<MouseWheel>", self.desplazar_vencimientos)
+        for hijo in widget.winfo_children():
+            self.vincular_rueda_vencimientos(hijo)
 
     def _tarjeta_comidas(self, padre, titulo, renglon, columna):
         fondo = COLORES["tarjeta_comidas"]
@@ -335,6 +353,7 @@ class Principal(tk.Frame):
                 tk.Frame(
                     self.lista_vencimientos, bg=COLORES["borde"], height=1
                 ).pack(fill="x", pady=(4, 2))
+        self.vincular_rueda_vencimientos(self.lista_vencimientos)
         self.canvas_vencimientos.yview_moveto(0)
 
     def al_mostrar(self):
