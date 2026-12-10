@@ -114,7 +114,7 @@
 ## 25 de noviembre de 2026 — Mejora visual del menú principal y consolidación del programa preliminar
 
 ### Interfaz e Integración Final
-- **Mejora estética en el menú principal:** Se actualizaron los estilos y la presentación visual del panel/menú principal para lograr un mejor aspecto en la interfaz de usuario.
+- **Mejora estética en el menú principal (`salva451`):** Se actualizaron los estilos y la presentación visual del panel/menú principal para lograr un mejor aspecto en la interfaz de usuario.
 - **Fusión de cambios (`Merge branch 'cesar'`):** Se integraron las últimas actualizaciones desarrolladas en la rama `cesar` hacia la rama principal.
 - **Programa preliminar funcional:** Se realizaron pruebas del sistema de refugios a través de distintas ramas verificando que los módulos conectados funcionen de manera estable.
 - **Soporte de base de datos:** Se incorporó un archivo temporal de prueba para agilizar la actualización y testeo de la base de datos.
@@ -122,32 +122,32 @@
 ---
 
 ## 27 de noviembre de 2026 — Validaciones, fechas automáticas, ajustes en raciones y alimentos, ajustes en la Base de Datos (E-R)
-- **Restricción de registro en beneficiarios:** Se retiró la opción para registrar personas externas en el módulo de beneficiarios, enfocando el registro en quienes corresponden al flujo actual del albergue.
+- **Restricción de registro en beneficiarios (`radaefrain02-cd`):** Se retiró la opción para registrar personas externas en el módulo de beneficiarios, enfocando el registro en quienes corresponden al flujo actual del albergue.
 - **Validación de fecha de nacimiento:** Al registrar un beneficiario, se agregó validación sobre la fecha de nacimiento para rechazar valores imposibles (como años muy antiguos tipo `1000`), fechas futuras o fuera de un rango razonable, evitando errores en la base de datos y en los reportes.
 - **Validación de carnet de identidad:** Se ajustó la regla del CI para que acepte dígitos numéricos al inicio y, de forma opcional, 2 letras al final correspondientes a la extensión departamental.
 - **Formato automático en campos de fecha:** Se implementó formato automático mientras se escribe en los campos de fecha de Tkinter (`DD/MM/AAAA`): solo permite dígitos numéricos, limita la entrada a 8 números, inserta `/` automáticamente después del día y del mes, y permite borrar sin trabarse ni generar errores de formato.
 - **Nuevo tipo de comida en raciones:** Se añadió `"Té"` dentro de las opciones de tipo de comida en el módulo de Raciones para cubrir la hora del té junto con el resto de turnos del comedor.
 - **Eliminación de popup al crear registro o tabla:** Al crear el registro o tabla correspondiente en la vista, se quitó la ventana emergente (*popup*) de confirmación de éxito para que la interfaz se actualice directamente sin interrumpir el flujo.
-- **Actualizacion de relaciones en la Base de datos:** Se arreglo las relaciones faltantes entre el usuario y el albergue.
+- **Actualización de relaciones en la Base de datos (`salva451`):** Se arreglaron las relaciones faltantes entre el usuario y el albergue para evitar errores de versiones anteriores.
 
 ### Pendiente
-- Adaptacion y pequeños cambios a la base de datos
-- Arreglar bug de estadisticas
+- Adaptación y pequeños cambios a la base de datos.
+- Arreglar bug de estadísticas.
 
 ---
 
-## 4 de Diciembre de 2026 - Arreglos en el README, Bugfix y algunos cambios visuales
-- Se corrigio errores en el README y se agrego las librerias necesarias.
-- Se unieron la rama de yamil con la principal
-- Se arreglo un error que deshabilitaba el bloqueo del sistema tras ingresar la contraseña de manera incorrecta.
-- Se hizo algunos cambios de tipografia y se agregaron colores en los botones del sistema.
-- Se agregaron datos de ejemplo para poder ver las funcionalidades del sistema.
-- Se arreglo el nombre de la base de datos.
+## 4 de diciembre de 2026 — Arreglos en el README, Bugfix y cambios visuales (`ClaudioYamil`, `salva451`)
+- Se corrigieron errores en el `README.md`, se renombró la base de datos a `ddbb_Sistema_Refugio.sql` y se agregaron las librerías necesarias (`customtkinter` y `matplotlib`) junto con la configuración de puerto `3306`.
+- Se unió la rama `yamil` con la principal (`main`) tras diseñar la vista de `login` con un aspecto más elaborado.
+- Se arregló un error que deshabilitaba el bloqueo del sistema tras ingresar la contraseña de manera incorrecta.
+- Se hicieron cambios de tipografía y se agregaron colores en los botones del sistema.
+- Se agregaron datos de ejemplo para poder ver las funcionalidades del sistema y se ajustaron los módulos de alimentos, donaciones, donantes, inventarios y reportes.
 
 ---
 
-## 5 de Diciembre de 2026 - Actualizacion de validaciones, permisos por rol y vistas de pantallas
-# Lógica de Negocio y Funciones (`Funciones/`)
+## 5 de diciembre de 2026 — Actualización de validaciones, permisos por rol y vistas de pantallas (`radaefrain02-cd`)
+
+### Lógica de Negocio y Funciones (`Funciones/`)
 Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 
 * **Permisos (`permisos.py` - Nuevo):** Se crea el módulo de control de acceso y el rol `ENCARGADO` se muestra como `TRABAJADOR`.
@@ -158,7 +158,7 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 * **Reportes (`reportes.py`):** Solo para administrador; separa ocupación actual e histórica; separa raciones por comida y tipo de beneficiario; calcula el promedio histórico desde el primer registro; y muestra ceros o avisos limpios sin errores si no hay datos.
 * **Usuarios (`usuarios.py`):** Gestión y accesos solo para el administrador, sin permitir desactivarse a sí mismo.
 
-# Interfaz Gráfica y Pantallas
+### Interfaz Gráfica y Pantallas
 * **Ingresos de alimentos:** Aplica reglas de compras y fechas; al elegir categoría muestra sus alimentos, seleccionando el primero y su unidad.
 * **Raciones:** Incluye casillas para alojados (con *"Marcar todos"*), externos, total automático y resumen previo antes de confirmar.
 * **Ajustes generales:** Cambios mínimos en Inventario, Usuarios, Reportes y Beneficiarios para integrarse a las funciones nuevas (mostrando `TRABAJADOR` en Usuarios).
@@ -166,30 +166,25 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 
 ---
 
-## 8 de Diciembre de 2026 - Actualización de Módulos, Permisos y Validaciones
+## 7 y 8 de diciembre de 2026 — Diseño de vista principal, módulo de usuarios y validaciones (`ClaudioYamil`, `salva451`, `radaefrain02-cd`)
 
-**Cambios implementados:**
-- **Beneficiarios:** Se añadió filtro por estado (`Activos` por defecto, `Inactivos` y `Todos`), se renombró la acción *Eliminar* a *Retirar*, se bloquearon *Retirar* y *Reactivar* para el rol trabajador (en interfaz y lógica) y se incorporaron validaciones en pantalla para nombres, apellidos, teléfono, dirección, observaciones, dígitos no ASCII y tipos de documento.
+### Cambios implementados
+- **Diseño de Vista Principal (`ClaudioYamil`):** Se realizaron mejoras de diseño y distribución en la vista principal (`Vistas/principal.py`) integrando los cambios desde la rama `yamil`.
+- **Beneficiarios (`salva451`):** Se añadió filtro por estado (`Activos` por defecto, `Inactivos` y `Todos`), se renombró la acción *Eliminar* a *Retirar*, se bloquearon *Retirar* y *Reactivar* para el rol trabajador (en interfaz y lógica) y se incorporaron validaciones en pantalla para nombres, apellidos, teléfono, dirección, observaciones, dígitos no ASCII y tipos de documento.
 - **Menú Principal y Navegación (`Vistas/principal.py`, `main.py`):** Se actualizó el módulo *Donaciones* a *Ingresos de alimentos*, se agregó el botón *Usuarios* (restringido junto con *Reportes* solo al administrador según `permisos.py`), se mostró el rol activo en la cabecera (ej. `· TRABAJADOR`), se conectaron datos reales para *Alimentos por vencer* y *Raciones hoy* y se corrigió el error de acceso en `main.py`.
 - **Ingresos de Alimentos y Raciones (`Vistas/donaciones.py`, `Funciones/donaciones.py`, `raciones.py`):** Se estableció la fecha de vencimiento como obligatoria tanto al agregar como al guardar productos (indicando cuál alimento requiere fecha sin alterar registros antiguos), se actualizó la etiqueta del formulario y se corrigió el umbral mínimo de cantidad para evitar que valores muy pequeños (ej. `0,004`) se redondeen a `0,00` sin registrar consumo.
 - **Inventario:** Se incorporó la pestaña *Historial de entradas y consumos* con búsqueda y filtros (`Todos`, `Entradas` con `+` y `Consumos` con `-`), y se restringieron *Guardar* y *Editar* en el catálogo exclusivamente al administrador.
 - **Validaciones Generales (`Funciones/validaciones.py`, `habitaciones.py`, `usuarios.py`):** Se rechazaron formatos numéricos no válidos (`1e2`, `1_000`, más de dos decimales o fracciones en productos por unidad), se controlaron enteros demasiado largos para evitar excepciones, se añadieron límites de longitud en número y descripción de habitaciones acordes a la base de datos y se restringieron tabulaciones y otros espacios en contraseñas.
 
-**Decisiones técnicas y pruebas:**
+### Decisiones técnicas y pruebas
 - **Seguridad en dos capas:** La interfaz oculta o desactiva acciones no autorizadas y las funciones internas rechazan ejecuciones indebidas mediante mensajes controlados sin generar errores.
 - **Mapeo de roles:** En base de datos se mantienen `ADMINISTRADOR` y `ENCARGADO`, presentándose este último como `TRABAJADOR` en la interfaz.
 - **Compatibilidad y pruebas:** Se ajustaron las vistas existentes a las nuevas funciones (eliminando el cálculo global de *raciones disponibles*), se actualizaron las pruebas unitarias para reportes, validaciones, categorías sin duplicados, lote automático y estimación por alimento, y se verificó la sintaxis y los flujos de validación de forma simulada antes de la ejecución en base de datos real.
 
 ---
 
-## 10 de Diciembre de 2026 - Validaciones de habitaciones y filtros de consulta
-- **Habitaciones (`Vistas/habitaciones.py`, `Funciones/habitaciones.py`):** Se rechaza el guardado de números de habitación que contengan letras u otros caracteres no numéricos; la validación también se aplica en la función de guardado para proteger la operación aunque se invoque fuera del formulario.
+## 9 y 10 de diciembre de 2026 — Reorganización del menú lateral, validaciones de habitaciones y refinamiento visual (`ClaudioYamil`, `radaefrain02-cd`, `salva451`)
+- **Menú lateral y limpieza de guía (`ClaudioYamil`, `radaefrain02-cd`):** Se devolvieron las opciones de navegación al menú lateral izquierdo y se depuraron instrucciones antiguas del repositorio.
+- **Habitaciones (`Vistas/habitaciones.py`, `Funciones/habitaciones.py` - `salva451`):** Se rechaza el guardado de números de habitación que contengan letras u otros caracteres no numéricos; la validación también se aplica en la función de guardado para proteger la operación aunque se invoque fuera del formulario.
 - **Inventario y Ocupaciones (`Vistas/inventario.py`, `Vistas/ocupaciones.py`):** Se agregaron un filtro por categoría al catálogo de alimentos y una búsqueda de ocupaciones activas por código, cama, habitación o beneficiario, sin modificar consultas ni estructura de la base de datos.
-- **Orden de consultas (`Funciones/ocupaciones.py`, `Vistas/inventario.py`):** Las ocupaciones activas se muestran por ID descendente y el catálogo por código ascendente; el orden del catálogo de alimentos utilizado en otros formularios se conserva.
-- **Datos de ejemplo (`base_de_datos/datos_ejemplo_albergue_remar_corregido_v3.sql`):** Se agregó la habitación 101 y sus cuatro camas, necesarias para que carguen las primeras tres ocupaciones; se corrigieron los conteos, la forma de documentos de pasaporte y la consulta de comprobación final.
-- **Categorías de alimentos (`Funciones/alimentos.py`):** Se habilitaron las categorías presentes en ambos conjuntos de datos de ejemplo para que también puedan seleccionarse al editar los alimentos.
-- **Panel principal (`Vistas/principal.py`):** Se armonizó el color del menú lateral con el resto de la interfaz y la tarjeta de vencimientos ahora muestra, además del total, los tres lotes más próximos con alimento, cantidad y fecha.
-- **Resumen de inventario (`Funciones/inventarios.py`):** Se agregó una consulta que obtiene el total de lotes por vencer o vencidos y los tres primeros detalles para el panel, sin cambiar la consulta usada por otras pantallas.
-- **Tarjetas y marca del panel (`Vistas/principal.py`, `Funciones/raciones.py`, `Recursos/logo_remar.png`):** Se añadieron camas fuera de servicio y un desglose de raciones de hoy por tipo de comida; se organizó el área en una cuadrícula 2×2, con lista vertical para las comidas, bordes redondeados, paleta azul-verde suave y el logo en la parte superior del menú lateral, dentro de una tarjeta clara.
-- **Alertas de vencimiento (`Vistas/principal.py`, `Funciones/inventarios.py`):** Se destacaron los alimentos próximos a vencer con nombre, lote, cantidad y fecha; todos los lotes en riesgo se pueden recorrer dentro de la tarjeta con una barra lateral, usando color de alerta según su vencimiento.
-- **Colores de acciones (`Vistas/componentes.py` y pantallas):** Se unificaron los botones con tonos suaves: verde para guardar y confirmar, rojo para eliminar o retirar, ámbar para acciones que requieren atención y un tono neutro para navegar o editar. En Inventario, los colores suaves ayudan a distinguir los lotes vencidos de los próximos a vencer.
+
