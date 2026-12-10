@@ -2,7 +2,7 @@
 Todos los archivos de la carpeta Funciones usan conectar() de aqui.
 
 Cada integrante tiene su propia contrasena de MySQL, por eso los datos reales
-van en config_local.py (que NO se sube a Git). Ver config_ejemplo.py.
+van en config_local.py (que NO se sube a Git). Ver README.md para la estructura inicial.
 """
 import mysql.connector
 

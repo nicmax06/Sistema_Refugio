@@ -81,33 +81,34 @@ Puedes descargar el proyecto de dos maneras:
    - Haz clic en el símbolo **`+`** junto a **MySQL Connections**.
    - En *Connection Name* escribe `Local XAMPP` (deja *Hostname* en `127.0.0.1`, *Port* en `3306` y *Username* en `root`) y haz clic en **OK**.
 3. Haz clic sobre la conexión **Local XAMPP** para entrar al entorno de base de datos.
-4. En el menú superior, selecciona **File > Open SQL Script...**, busca la carpeta del proyecto y abre el archivo `ddbb_Sistema_Refugio.sql`.
+4. En el menú superior, selecciona **File > Open SQL Script...**, busca la carpeta del proyecto y abre `base_de_datos/ddbb_Sistema_Refugio.sql`.
 5. Haz clic en el icono del **rayo amarillo** (**Execute**, ubicado encima del código) para crear la base de datos y todas sus tablas.
 6. En el panel izquierdo (**Schemas**), haz clic en el botón de actualizar (icono de dos flechas circulares) para comprobar que aparece la base de datos `albergue_solidario`.
 
 ### 5. Configurar la conexión del sistema
 
-1. Abre `config_local.py` con el Bloc de notas o tu editor de código y verifica que la configuración coincida con tu instalación de XAMPP (por defecto en XAMPP la contraseña de `root` va vacía `""`):
+1. En la carpeta principal del proyecto, crea `config_local.py` si todavía no existe. Este archivo no se sube a Git; puedes abrirlo con el Bloc de notas o tu editor y colocar la configuración de tu instalación local:
    ```python
    DB_CONFIG = {
        "host": "localhost",
        "user": "root",
        "password": "",
        "database": "albergue_solidario",
-       "port" : "3306"
+       "port": 3306
    }
    ```
-   aclarar que el puerto debe coincidir con el puerto al que se conecta xampp, en caso de no coincidir debe cambiar el "port" por el puerto que indica xampp
-4. Guarda el archivo y ciérralo.
+   En una instalación predeterminada de XAMPP, el usuario suele ser `root` y su contraseña puede estar vacía. Ajusta el puerto para que coincida con el que muestra XAMPP.
+2. Guarda el archivo. No compartas ni subas este archivo con credenciales reales.
 
 ### 6. Crear el usuario administrador inicial
 
-Como la base de datos se crea vacía, crea un primer usuario administrador ejecutando este comando en la terminal (dentro de la carpeta del proyecto), si desea puede cambiar los valores tanto para el usuario como la contraseña:
+Como la base de datos se crea vacía, ejecuta una sola vez este script desde la terminal ubicada en la carpeta del proyecto:
 
 ```bash
-python -c "from Funciones.usuarios import crear_usuario; crear_usuario('admin', '1234', 'ADMINISTRADOR'); print('Usuario creado')"
+python crear_admin.py
 ```
-Nota: Los valores 'admin' y '1234' son solo de ejemplo; puedes reemplazarlos dentro de las comillas por el nombre de usuario y la contraseña que prefieras antes de ejecutar el comando.
+
+El script crea el usuario de prueba `admin` con la contraseña `1234`. Si quieres usar otros datos, cambia los valores en `crear_admin.py` antes de ejecutarlo.
 
 ### 7. Ejecutar el programa
 
@@ -115,4 +116,4 @@ Nota: Los valores 'admin' y '1234' son solo de ejemplo; puedes reemplazarlos den
    ```bash
    python main.py
    ```
-2. En la ventana de inicio de sesión, ingresa el usuario `admin` y la contraseña `1234` o con los datos si es que los edito previamente.
+2. En la ventana de inicio de sesión, ingresa `admin` y `1234`, salvo que hayas cambiado esos datos en `crear_admin.py` antes de crear el usuario.
