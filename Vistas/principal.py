@@ -1,5 +1,6 @@
 """Menu principal. Solo dibuja; los numeros vienen de obtener_datos()."""
 import tkinter as tk
+import customtkinter as ctk
 
 from Funciones import inventarios, raciones
 from Funciones.ocupaciones import cupos
@@ -61,6 +62,38 @@ class Principal(tk.Frame):
         btn_salir.bind("<Leave>", lambda e: btn_salir.config(bg=COLORES["tarjeta"]))
 
         tk.Frame(self, bg=COLORES["borde"], height=1).pack(fill="x")
+        
+        opciones = ctk.CTkFrame(self, fg_color="#C0E765", width=200)
+        opciones.pack(side="left", fill="both" )
+        opciones.propagate(False)
+        
+        tk.Label(opciones, text="Módulos", bg=COLORES["fondo"], fg=COLORES["titulo"],
+                 font=("Arial", 12, "bold"), anchor="w").pack(fill="x", pady=(14, 6))
+        grilla = tk.Frame(opciones, bg=COLORES["fondo"])
+        grilla.pack(fill="x")
+        for c in range(4):
+            grilla.columnconfigure(c, weight=0, uniform="modulo")
+        self.botones_modulo = {}
+        for i, nombre in enumerate(MODULOS):
+            btn = tk.Button(
+                grilla,
+                text=f"{nombre} →",
+                anchor="w",
+                padx=12,
+                relief="solid",
+                bd=1,
+                bg=COLORES["boton"],
+                fg=COLORES["titulo"],
+                activebackground=COLORES["boton_hover"],
+                activeforeground=COLORES["titulo"],
+                font=("Arial", 10, "bold"),
+                cursor="hand2",
+                command=lambda n=nombre: self.controlador.abrir_modulo(n),
+            )
+            btn.grid(row=i // 1, column=i % 1, sticky="nsew", padx=6, pady=6, ipady=14)
+            self.botones_modulo[nombre] = btn
+            btn.bind("<Enter>", lambda e, b=btn: b.config(bg=COLORES["boton_hover"]))
+            btn.bind("<Leave>", lambda e, b=btn: b.config(bg=COLORES["boton"]))
 
         cuerpo = tk.Frame(self, bg=COLORES["fondo"])
         cuerpo.pack(fill="both", expand=True, padx=24, pady=(14, 10))
@@ -99,33 +132,7 @@ class Principal(tk.Frame):
         self.v_venc, self.d_venc = self._tarjeta(otras, "Alimentos por vencer (30 días)", 0, COLORES["ambar"])
         self.v_rac, self.d_rac = self._tarjeta(otras, "Raciones entregadas hoy", 1, COLORES["acento"])
 
-        tk.Label(cuerpo, text="Módulos", bg=COLORES["fondo"], fg=COLORES["titulo"],
-                 font=("Arial", 12, "bold"), anchor="w").pack(fill="x", pady=(14, 6))
-        grilla = tk.Frame(cuerpo, bg=COLORES["fondo"])
-        grilla.pack(fill="x")
-        for c in range(4):
-            grilla.columnconfigure(c, weight=1, uniform="modulo")
-        self.botones_modulo = {}
-        for i, nombre in enumerate(MODULOS):
-            btn = tk.Button(
-                grilla,
-                text=f"{nombre} →",
-                anchor="w",
-                padx=12,
-                relief="solid",
-                bd=1,
-                bg=COLORES["boton"],
-                fg=COLORES["titulo"],
-                activebackground=COLORES["boton_hover"],
-                activeforeground=COLORES["titulo"],
-                font=("Arial", 10, "bold"),
-                cursor="hand2",
-                command=lambda n=nombre: self.controlador.abrir_modulo(n),
-            )
-            btn.grid(row=i // 4, column=i % 4, sticky="nsew", padx=6, pady=6, ipady=14)
-            self.botones_modulo[nombre] = btn
-            btn.bind("<Enter>", lambda e, b=btn: b.config(bg=COLORES["boton_hover"]))
-            btn.bind("<Leave>", lambda e, b=btn: b.config(bg=COLORES["boton"]))
+
 
     def _dato(self, padre, columna, titulo, color_valor):
         marco = tk.Frame(padre, bg=COLORES["tarjeta"])
