@@ -156,13 +156,13 @@ class HabitacionesCamas(tk.Frame):
         self.cargar_habitaciones()
 
     def cargar_habitaciones(self):
-        correcto, resultado = obtener_habitaciones()
+        correcto, habitaciones = obtener_habitaciones()
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", habitaciones)
             return
         for fila in self.lista_habitaciones.get_children():
             self.lista_habitaciones.delete(fila)
-        for id_habitacion, codigo, numero, descripcion, total_camas in resultado:
+        for id_habitacion, codigo, numero, _descripcion, total_camas in habitaciones:
             self.lista_habitaciones.insert(
                 "", tk.END, iid=str(id_habitacion),
                 values=(codigo, numero, total_camas)
@@ -180,13 +180,13 @@ class HabitacionesCamas(tk.Frame):
                 "El número de habitación solo puede contener dígitos."
             )
             return
-        correcto, resultado = crear_habitacion(numero, descripcion)
+        correcto, error = crear_habitacion(numero, descripcion)
         if correcto:
             self.numero_habitacion.delete(0, tk.END)
             self.descripcion_habitacion.delete(0, tk.END)
             self.cargar_habitaciones()
         else:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", error)
 
     def seleccionar_habitacion(self, event=None):
         seleccion = self.lista_habitaciones.selection()
@@ -198,24 +198,24 @@ class HabitacionesCamas(tk.Frame):
         if self.id_habitacion is None:
             messagebox.showwarning("Selección necesaria", "Selecciona una habitación.")
             return
-        correcto, resultado = crear_cama(self.id_habitacion)
+        correcto, respuesta = crear_cama(self.id_habitacion)
         if correcto:
             self.cargar_camas()
             self.cargar_habitaciones()
             self.lista_habitaciones.selection_set(str(self.id_habitacion))
         else:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", respuesta)
 
     def cargar_camas(self):
         if self.id_habitacion is None:
             return
-        correcto, resultado = obtener_camas(self.id_habitacion)
+        correcto, camas_habitacion = obtener_camas(self.id_habitacion)
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", camas_habitacion)
             return
         for fila in self.tabla_camas.get_children():
             self.tabla_camas.delete(fila)
-        for id_cama, codigo, estado in resultado:
+        for id_cama, codigo, estado in camas_habitacion:
             self.tabla_camas.insert(
                 "", tk.END, iid=str(id_cama),
                 values=(codigo, estado)
@@ -238,9 +238,9 @@ class HabitacionesCamas(tk.Frame):
         if not seleccion:
             messagebox.showwarning("Selección necesaria", "Selecciona una cama.")
             return
-        correcto, resultado = cambiar_estado_cama(int(seleccion[0]), nuevo_estado)
+        correcto, error = cambiar_estado_cama(int(seleccion[0]), nuevo_estado)
         if correcto:
             messagebox.showinfo("Éxito", "Estado actualizado.")
             self.cargar_camas()
         else:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", error)

@@ -48,7 +48,7 @@ from Vistas.beneficiarios import Beneficiarios
 from Vistas.habitaciones import HabitacionesCamas
 from Vistas.ocupaciones import Ocupaciones
 from Vistas.inventario import Inventario
-from Vistas.donaciones import Donaciones          # pantalla "Ingreso de alimentos" (donacion o compra)
+from Vistas.ingresos_alimentos import IngresosAlimentos
 from Vistas.raciones import Raciones
 from Vistas.reportes import Reportes
 from Vistas.usuarios import Usuarios
@@ -60,7 +60,7 @@ MODULOS = {
     "Habitaciones y camas": HabitacionesCamas,
     "Ocupación": Ocupaciones,
     "Inventario": Inventario,
-    "Ingresos de alimentos": Donaciones,
+    "Ingresos de alimentos": IngresosAlimentos,
     "Raciones": Raciones,
     "Reportes": Reportes,
     "Usuarios": Usuarios,

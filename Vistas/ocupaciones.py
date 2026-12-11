@@ -131,9 +131,9 @@ class Ocupaciones(tk.Frame):
             pady=8
         ).pack(anchor="w")
 
-        self.beneficiarios_datos = {}
-        self.camas_datos = {}
-        self.habitaciones_datos = {}
+        self.id_beneficiario_por_etiqueta = {}
+        self.id_cama_por_etiqueta = {}
+        self.id_habitacion_por_etiqueta = {}
         self.ocupaciones_activas = []
         self.cargar()
 
@@ -141,32 +141,32 @@ class Ocupaciones(tk.Frame):
         self.cargar()
 
     def cargar(self):
-        correcto, resultado = obtener_beneficiarios_alojados()
+        correcto, beneficiarios = obtener_beneficiarios_alojados()
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", beneficiarios)
             return
-        self.beneficiarios_datos = {}
+        self.id_beneficiario_por_etiqueta = {}
         etiquetas = []
-        for id_persona, codigo, nombre in resultado:
+        for id_beneficiario, codigo, nombre in beneficiarios:
             etiqueta = f"{codigo} - {nombre}"
             etiquetas.append(etiqueta)
-            self.beneficiarios_datos[etiqueta] = id_persona
+            self.id_beneficiario_por_etiqueta[etiqueta] = id_beneficiario
         self.beneficiarios["values"] = etiquetas
         if etiquetas:
             self.beneficiarios.set(etiquetas[0])
         else:
             self.beneficiarios.set("")
 
-        correcto, resultado = obtener_habitaciones()
+        correcto, habitaciones = obtener_habitaciones()
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", habitaciones)
             return
-        self.habitaciones_datos = {}
+        self.id_habitacion_por_etiqueta = {}
         etiquetas_habitaciones = []
-        for id_habitacion, codigo, numero, descripcion, total_camas in resultado:
+        for id_habitacion, codigo, numero, _descripcion, total_camas in habitaciones:
             etiqueta = f"{numero} - {codigo} ({total_camas} camas)"
             etiquetas_habitaciones.append(etiqueta)
-            self.habitaciones_datos[etiqueta] = id_habitacion
+            self.id_habitacion_por_etiqueta[etiqueta] = id_habitacion
         self.habitaciones["values"] = etiquetas_habitaciones
         if etiquetas_habitaciones:
             self.habitaciones.set(etiquetas_habitaciones[0])
@@ -176,17 +176,17 @@ class Ocupaciones(tk.Frame):
             self.camas.set("")
             self.camas["values"] = ()
 
-        correcto, resultado = obtener_ocupaciones_activas()
+        correcto, ocupaciones = obtener_ocupaciones_activas()
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", ocupaciones)
             return
-        self.ocupaciones_activas = resultado
+        self.ocupaciones_activas = ocupaciones
         self.filtrar_ocupaciones()
 
     def filtrar_ocupaciones(self, event=None):
         busqueda = self.buscar_ocupaciones.get().strip().casefold()
-        for fila in self.tabla.get_children():
-            self.tabla.delete(fila)
+        for id_fila in self.tabla.get_children():
+            self.tabla.delete(id_fila)
 
         for id_ocupacion, codigo, cama, habitacion, beneficiario, ingreso in self.ocupaciones_activas:
             contenido = f"{codigo} {cama} {habitacion} {beneficiario} {ingreso}".casefold()
@@ -205,32 +205,32 @@ class Ocupaciones(tk.Frame):
             self.resumen_habitacion.config(text="Selecciona una habitación")
             return
 
-        id_habitacion = self.habitaciones_datos[etiqueta]
-        correcto, resultado = obtener_camas_disponibles(id_habitacion)
+        id_habitacion = self.id_habitacion_por_etiqueta[etiqueta]
+        correcto, camas_disponibles = obtener_camas_disponibles(id_habitacion)
         if not correcto:
-            messagebox.showerror("Error", resultado)
+            messagebox.showerror("Error", camas_disponibles)
             return
-        self.camas_datos = {}
+        self.id_cama_por_etiqueta = {}
         etiquetas = []
-        for id_cama, codigo, numero_habitacion in resultado:
-            etiqueta_cama = f"{codigo}"
+        for id_cama, codigo, _numero_habitacion in camas_disponibles:
+            etiqueta_cama = codigo
             etiquetas.append(etiqueta_cama)
-            self.camas_datos[etiqueta_cama] = id_cama
+            self.id_cama_por_etiqueta[etiqueta_cama] = id_cama
         self.camas["values"] = etiquetas
         if etiquetas:
             self.camas.set(etiquetas[0])
         else:
             self.camas.set("")
 
-        correcto, resumen = resumen_habitacion(id_habitacion)
+        correcto, resumen_actual = resumen_habitacion(id_habitacion)
         if correcto:
             self.resumen_habitacion.config(
                 text=(
-                    f"Total: {resumen['total']} | "
-                    f"Disponibles: {resumen['disponibles']} | "
-                    f"Ocupadas: {resumen['ocupadas']} | "
-                    f"Mantenimiento: {resumen['mantenimiento']} | "
-                    f"Inactivas: {resumen['inactivas']}"
+                    f"Total: {resumen_actual['total']} | "
+                    f"Disponibles: {resumen_actual['disponibles']} | "
+                    f"Ocupadas: {resumen_actual['ocupadas']} | "
+                    f"Mantenimiento: {resumen_actual['mantenimiento']} | "
+                    f"Inactivas: {resumen_actual['inactivas']}"
                 )
             )
 
@@ -247,8 +247,8 @@ class Ocupaciones(tk.Frame):
             )
             return
         correcto, resultado = asignar(
-            self.beneficiarios_datos[etiqueta_persona],
-            self.camas_datos[etiqueta_cama]
+            self.id_beneficiario_por_etiqueta[etiqueta_persona],
+            self.id_cama_por_etiqueta[etiqueta_cama],
         )
         if correcto:
             self.cargar()

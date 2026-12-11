@@ -27,8 +27,14 @@ def lote_con_desplazamiento(lote, n):
 
 def _siguiente_lote(cur, id_comedor, id_alimento, fecha):
     prefijo = prefijo_lote(fecha)
-    cur.execute("SELECT lote FROM inventarios WHERE id_comedor = %s AND id_alimento = %s AND lote LIKE %s",
-                (id_comedor, id_alimento, prefijo + "-%"))
+    cur.execute(
+        "SELECT lote "
+        "FROM inventarios "
+        "WHERE id_comedor = %s "
+        "AND id_alimento = %s "
+        "AND lote LIKE %s",
+        (id_comedor, id_alimento, prefijo + "-%"),
+    )
     usados = []
     for fila in cur.fetchall():
         sufijo = fila["lote"].rpartition("-")[2]
@@ -86,7 +92,12 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
     else:
         if not id_donante:
             raise ErrorNegocio("Seleccione el donante.")
-        cur.execute("SELECT 1 FROM donantes WHERE id_donante = %s", (id_donante,))
+        cur.execute(
+            "SELECT 1 "
+            "FROM donantes "
+            "WHERE id_donante = %s",
+            (id_donante,),
+        )
         if cur.fetchone() is None:
             raise ErrorNegocio("El donante seleccionado ya no existe.")
 
@@ -94,7 +105,12 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
     limite_vencimiento = sumar_anios(date.today(), VENCIMIENTO_MAX_ANIOS)
     productos = []
     for item in items:
-        cur.execute("SELECT nombre, categoria, unidad FROM alimentos WHERE id_alimento = %s", (item["id_alimento"],))
+        cur.execute(
+            "SELECT nombre, categoria, unidad "
+            "FROM alimentos "
+            "WHERE id_alimento = %s",
+            (item["id_alimento"],),
+        )
         alimento = cur.fetchone()
         if alimento is None:
             raise ErrorNegocio("Uno de los alimentos ya no existe en el catálogo.")
@@ -133,7 +149,13 @@ def registrar_ingreso(cur, tipo_ingreso, id_donante, fecha, observaciones, items
     lotes_asignados = []
     for id_alimento, nombre, cantidad, vence, costo in productos:
         # se bloquea el alimento para que dos ingresos simultaneos no reciban el mismo numero de lote
-        cur.execute("SELECT id_alimento FROM alimentos WHERE id_alimento = %s FOR UPDATE", (id_alimento,))
+        cur.execute(
+            "SELECT id_alimento "
+            "FROM alimentos "
+            "WHERE id_alimento = %s "
+            "FOR UPDATE",
+            (id_alimento,),
+        )
         if cur.fetchone() is None:
             raise ErrorNegocio("Uno de los alimentos ya no existe en el catálogo.")
         lote = _siguiente_lote(cur, id_comedor, id_alimento, fecha)
@@ -165,28 +187,51 @@ def listar_ingresos(cur, tipo=None, busqueda="", desde=None, hasta=None, usuario
         condiciones.append("d.fecha_donacion <= %s")
         parametros.append(hasta)
     cur.execute(
-        "SELECT d.id_donacion, d.codigo, d.fecha_donacion AS fecha, d.tipo_ingreso AS tipo, "
-        "dn.nombre AS origen, COUNT(dd.id_detalle) AS productos, d.costo_total AS costo, "
+        "SELECT d.id_donacion, "
+        "d.codigo, "
+        "d.fecha_donacion AS fecha, "
+        "d.tipo_ingreso AS tipo, "
+        "dn.nombre AS origen, "
+        "COUNT(dd.id_detalle) AS productos, "
+        "d.costo_total AS costo, "
         "d.observaciones AS observaciones "
-        "FROM donaciones d JOIN donantes dn ON dn.id_donante = d.id_donante "
+        "FROM donaciones d "
+        "JOIN donantes dn ON dn.id_donante = d.id_donante "
         "LEFT JOIN detalle_donaciones dd ON dd.id_donacion = d.id_donacion "
         f"WHERE {' AND '.join(condiciones)} "
-        "GROUP BY d.id_donacion, d.codigo, d.fecha_donacion, d.tipo_ingreso, dn.nombre, d.costo_total, d.observaciones "
-        "ORDER BY d.fecha_donacion DESC, d.id_donacion DESC", tuple(parametros))
+        "GROUP BY d.id_donacion, d.codigo, d.fecha_donacion, d.tipo_ingreso, "
+        "dn.nombre, d.costo_total, d.observaciones "
+        "ORDER BY d.fecha_donacion DESC, d.id_donacion DESC",
+        tuple(parametros),
+    )
     return cur.fetchall()
 
 
 @bd
 def detalle_ingreso(cur, id_donacion, usuario=None):
-    cur.execute("SELECT tipo_ingreso FROM donaciones WHERE id_donacion = %s", (id_donacion,))
+    cur.execute(
+        "SELECT tipo_ingreso "
+        "FROM donaciones "
+        "WHERE id_donacion = %s",
+        (id_donacion,),
+    )
     fila = cur.fetchone()
     if fila is None:
         raise ErrorNegocio("No se encontró el ingreso seleccionado.")
     if fila["tipo_ingreso"] == "COMPRA" and not es_admin(usuario):
         raise ErrorNegocio("Solo el administrador puede ver las compras.")
     cur.execute(
-        "SELECT a.nombre AS alimento, a.categoria, dd.lote, dd.cantidad, a.unidad, "
-        "dd.fecha_vencimiento, dd.costo_lote AS costo "
-        "FROM detalle_donaciones dd JOIN alimentos a ON a.id_alimento = dd.id_alimento "
-        "WHERE dd.id_donacion = %s ORDER BY dd.id_detalle", (id_donacion,))
+        "SELECT a.nombre AS alimento, "
+        "a.categoria, "
+        "dd.lote, "
+        "dd.cantidad, "
+        "a.unidad, "
+        "dd.fecha_vencimiento, "
+        "dd.costo_lote AS costo "
+        "FROM detalle_donaciones dd "
+        "JOIN alimentos a ON a.id_alimento = dd.id_alimento "
+        "WHERE dd.id_donacion = %s "
+        "ORDER BY dd.id_detalle",
+        (id_donacion,),
+    )
     return cur.fetchall()

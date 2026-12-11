@@ -12,7 +12,7 @@ class Inventario(tk.Frame):
     def __init__(self, padre, controlador):
         super().__init__(padre, bg="white")
         self.controlador = controlador
-        self.id_editando = None          # id del alimento que se esta editando
+        self.id_alimento_editando = None
 
         marco = tk.Frame(self, bg="white", padx=30, pady=25)
         marco.pack(fill="both", expand=True)
@@ -72,7 +72,11 @@ class Inventario(tk.Frame):
         )
 
     def cargar_lotes(self):
-        correcto, filas = inventarios.listar_lotes(self.busqueda.get(), self.filtro_estado.get(), self.filtro_categoria.get())
+        correcto, filas = inventarios.listar_lotes(
+            self.busqueda.get(),
+            self.filtro_estado.get(),
+            self.filtro_categoria.get(),
+        )
         if not correcto:
             messagebox.showerror("Error", filas)
             return
@@ -82,17 +86,31 @@ class Inventario(tk.Frame):
             inventarios.ESTADO_URGENTE: ("urgente",),
             inventarios.ESTADO_POR_VENCER: ("por_vencer",),
         }
-        for f in filas:
+        for lote in filas:
             self.tabla_lotes.insert(
-                "", tk.END, iid=str(f["id_inventario"]),
-                tags=etiquetas_estado.get(f["estado"], ()),
-                values=(f["alimento"], f["categoria"], f["lote"], f"{f['cantidad']:.2f}", f["unidad"],
-                        fecha_texto(f["fecha_vencimiento"], "Sin vencimiento"),
-                        "" if f["dias"] is None else f["dias"], f["estado"]))
+                "",
+                tk.END,
+                iid=str(lote["id_inventario"]),
+                tags=etiquetas_estado.get(lote["estado"], ()),
+                values=(
+                    lote["alimento"],
+                    lote["categoria"],
+                    lote["lote"],
+                    f"{lote['cantidad']:.2f}",
+                    lote["unidad"],
+                    fecha_texto(lote["fecha_vencimiento"], "Sin vencimiento"),
+                    "" if lote["dias"] is None else lote["dias"],
+                    lote["estado"],
+                ),
+            )
 
-        correcto, n = inventarios.contar_por_vencer(inventarios.DIAS_ALERTA)
+        correcto, total_alertas = inventarios.contar_por_vencer(inventarios.DIAS_ALERTA)
         if correcto:
-            self.lbl_alerta.config(text=f"⚠ {n} lote(s) por vencer o vencidos" if n else "Sin alertas de vencimiento")
+            texto_alerta = (
+                f"⚠ {total_alertas} lote(s) por vencer o vencidos"
+                if total_alertas else "Sin alertas de vencimiento"
+            )
+            self.lbl_alerta.config(text=texto_alerta)
 
     # ================= pestana 2: catalogo =================
     def crear_catalogo(self):
@@ -121,8 +139,8 @@ class Inventario(tk.Frame):
         self.unidad.grid(row=8, column=0, sticky="ew", pady=(2, 10))
 
         tk.Label(form, text="Raciones por unidad* (ej.: 1 kg rinde 10)", bg="white").grid(row=9, column=0, sticky="w")
-        self.raciones = tk.Entry(form)
-        self.raciones.grid(row=10, column=0, sticky="ew", pady=(2, 16))
+        self.raciones_por_unidad = tk.Entry(form)
+        self.raciones_por_unidad.grid(row=10, column=0, sticky="ew", pady=(2, 16))
 
         botones = tk.Frame(form, bg="white")
         botones.grid(row=11, column=0, sticky="w")
@@ -176,20 +194,29 @@ class Inventario(tk.Frame):
         if not correcto:
             messagebox.showerror("Error", filas)
             return
-        filas.sort(key=lambda f: f["codigo"])
+        filas.sort(key=lambda fila: fila["codigo"])
         vaciar_tabla(self.tabla_catalogo)
-        for f in filas:
-            self.tabla_catalogo.insert("", tk.END, iid=str(f["id_alimento"]),
-                                       values=(f["codigo"], f["nombre"], f["categoria"], f["unidad"],
-                                               f"{f['raciones_por_unidad']:.2f}"))
+        for alimento in filas:
+            self.tabla_catalogo.insert(
+                "",
+                tk.END,
+                iid=str(alimento["id_alimento"]),
+                values=(
+                    alimento["codigo"],
+                    alimento["nombre"],
+                    alimento["categoria"],
+                    alimento["unidad"],
+                    f"{alimento['raciones_por_unidad']:.2f}",
+                ),
+            )
 
     def limpiar_formulario(self):
-        self.id_editando = None
+        self.id_alimento_editando = None
         self.var_codigo.set("Automático")
         self.nombre.delete(0, tk.END)
         self.categoria.set("Otros")
         self.unidad.set("")
-        self.raciones.delete(0, tk.END)
+        self.raciones_por_unidad.delete(0, tk.END)
         self.lbl_form.config(text="Nuevo alimento")
         self.boton_guardar.config(text="Guardar")
 
@@ -198,18 +225,18 @@ class Inventario(tk.Frame):
         if not seleccion:
             messagebox.showwarning("Selección necesaria", "Seleccione un alimento de la tabla.")
             return
-        correcto, a = alimentos.obtener_alimento(int(seleccion[0]))
+        correcto, alimento = alimentos.obtener_alimento(int(seleccion[0]))
         if not correcto:
-            messagebox.showerror("Error", a)
+            messagebox.showerror("Error", alimento)
             return
         self.limpiar_formulario()
-        self.id_editando = a["id_alimento"]
-        self.var_codigo.set(a["codigo"])
-        self.nombre.insert(0, a["nombre"])
-        self.categoria.set(a["categoria"])
-        self.unidad.set(a["unidad"])
-        self.raciones.insert(0, f"{a['raciones_por_unidad']:.2f}")
-        self.lbl_form.config(text=f"Editando {a['codigo']}")
+        self.id_alimento_editando = alimento["id_alimento"]
+        self.var_codigo.set(alimento["codigo"])
+        self.nombre.insert(0, alimento["nombre"])
+        self.categoria.set(alimento["categoria"])
+        self.unidad.set(alimento["unidad"])
+        self.raciones_por_unidad.insert(0, f"{alimento['raciones_por_unidad']:.2f}")
+        self.lbl_form.config(text=f"Editando {alimento['codigo']}")
         self.boton_guardar.config(text="Guardar cambios")
 
     def guardar_alimento(self):
@@ -220,18 +247,21 @@ class Inventario(tk.Frame):
         if not self.unidad.get():
             messagebox.showwarning("Campo vacío", "Seleccione la unidad.")
             return
-        correcto, raciones = validar_cantidad(self.raciones.get(), "Las raciones por unidad")
+        correcto, raciones = validar_cantidad(
+            self.raciones_por_unidad.get(),
+            "Las raciones por unidad",
+        )
         if not correcto:
             messagebox.showwarning("Dato inválido", raciones)
             return
 
-        era_edicion = self.id_editando is not None
-        if self.id_editando is None:
+        era_edicion = self.id_alimento_editando is not None
+        if self.id_alimento_editando is None:
             correcto, resultado = alimentos.crear_alimento(
                 nombre, self.categoria.get(), self.unidad.get(), raciones, usuario=self.controlador.usuario)
         else:
             correcto, resultado = alimentos.actualizar_alimento(
-                self.id_editando, nombre, self.categoria.get(), self.unidad.get(), raciones,
+                self.id_alimento_editando, nombre, self.categoria.get(), self.unidad.get(), raciones,
                 usuario=self.controlador.usuario)
         if correcto:
             if era_edicion:       # al crear no se muestra aviso: la tabla se actualiza sola
@@ -278,11 +308,22 @@ class Inventario(tk.Frame):
             messagebox.showerror("Error", filas)
             return
         vaciar_tabla(self.tabla_mov)
-        for i, f in enumerate(filas):
-            signo = "-" if f["movimiento"].startswith("Consumo") else "+"
-            self.tabla_mov.insert("", tk.END, iid=str(i), values=(
-                fecha_texto(f["fecha"]), f["movimiento"], f["alimento"], f["lote"],
-                f"{signo}{f['cantidad']:.2f}", f["unidad"], f["origen"]))
+        for indice, movimiento in enumerate(filas):
+            signo = "-" if movimiento["movimiento"].startswith("Consumo") else "+"
+            self.tabla_mov.insert(
+                "",
+                tk.END,
+                iid=str(indice),
+                values=(
+                    fecha_texto(movimiento["fecha"]),
+                    movimiento["movimiento"],
+                    movimiento["alimento"],
+                    movimiento["lote"],
+                    f"{signo}{movimiento['cantidad']:.2f}",
+                    movimiento["unidad"],
+                    movimiento["origen"],
+                ),
+            )
 
     # ---------- permisos: el catalogo solo lo modifica el administrador ----------
     def aplicar_permisos(self):

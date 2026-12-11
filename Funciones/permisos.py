@@ -3,10 +3,13 @@ En la base de datos los roles son ADMINISTRADOR y ENCARGADO; en pantalla el ENCA
 Los permisos se controlan en la interfaz Y en las funciones (nunca solo en la pantalla)."""
 from Funciones.utilidades import ErrorNegocio
 
-ADMIN = "ADMINISTRADOR"
-TRABAJADOR = "ENCARGADO"                       # valor guardado en la base de datos
-NOMBRES_ROL = {ADMIN: "ADMINISTRADOR", TRABAJADOR: "TRABAJADOR"}
-MODULOS_SOLO_ADMIN = ("Reportes", "Usuarios")  # modulos del menu que solo abre el administrador
+ROL_ADMINISTRADOR = "ADMINISTRADOR"
+ROL_ENCARGADO = "ENCARGADO"
+NOMBRES_ROL = {
+    ROL_ADMINISTRADOR: ROL_ADMINISTRADOR,
+    ROL_ENCARGADO: "TRABAJADOR",
+}
+MODULOS_SOLO_ADMIN = ("Reportes", "Usuarios")  # Módulos que solo abre el administrador
 
 
 def nombre_rol(rol):
@@ -17,14 +20,14 @@ def nombre_rol(rol):
 def rol_desde_nombre(texto):
     """'TRABAJADOR' (pantalla) -> 'ENCARGADO' (base). Acepta tambien el valor de la base."""
     texto = (texto or "").strip().upper()
-    for rol, visible in NOMBRES_ROL.items():
-        if texto in (rol, visible):
-            return rol
+    for rol_bd, nombre_visible in NOMBRES_ROL.items():
+        if texto in (rol_bd, nombre_visible):
+            return rol_bd
     return None
 
 
 def es_admin(usuario):
-    return bool(usuario) and usuario.get("rol") == ADMIN
+    return bool(usuario) and usuario.get("rol") == ROL_ADMINISTRADOR
 
 
 def exigir_sesion(usuario):

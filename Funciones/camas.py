@@ -10,22 +10,24 @@ def obtener_camas(id_habitacion):
         return False, "No se pudo conectar con MySQL."
     try:
         cursor = conexion.cursor()
-        cursor.execute("""
-            SELECT c.id_cama, c.codigo, c.estado,
-                   o.id_beneficiario
+        cursor.execute(
+            """
+            SELECT c.id_cama, c.codigo, c.estado, o.id_beneficiario
             FROM camas c
             LEFT JOIN ocupaciones o
               ON o.id_cama = c.id_cama
              AND o.fecha_salida IS NULL
             WHERE c.id_habitacion = %s
             ORDER BY c.codigo
-        """, (id_habitacion,))
-        filas = cursor.fetchall()
-        resultado = []
-        for id_cama, codigo, estado, id_beneficiario in filas:
+            """,
+            (id_habitacion,),
+        )
+        filas_camas = cursor.fetchall()
+        camas = []
+        for id_cama, codigo, estado, id_beneficiario in filas_camas:
             estado_visible = "OCUPADA" if id_beneficiario is not None else estado
-            resultado.append((id_cama, codigo, estado_visible))
-        return True, resultado
+            camas.append((id_cama, codigo, estado_visible))
+        return True, camas
     except Error as error:
         return False, str(error)
     finally:
@@ -41,27 +43,36 @@ def crear_cama(id_habitacion):
         return False, "No se pudo conectar con MySQL."
     try:
         cursor = conexion.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT h.numero
             FROM habitaciones h
             WHERE h.id_habitacion = %s
-        """, (id_habitacion,))
+            """,
+            (id_habitacion,),
+        )
         habitacion = cursor.fetchone()
         if habitacion is None:
             return False, "Habitación no encontrada."
 
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT COUNT(*)
             FROM camas
             WHERE id_habitacion = %s
-        """, (id_habitacion,))
-        siguiente = int(cursor.fetchone()[0]) + 1
+            """,
+            (id_habitacion,),
+        )
+        siguiente_numero_cama = int(cursor.fetchone()[0]) + 1
         numero_habitacion = habitacion[0]
-        codigo = f"C-{numero_habitacion}-{siguiente:02d}"
-        cursor.execute("""
+        codigo = f"C-{numero_habitacion}-{siguiente_numero_cama:02d}"
+        cursor.execute(
+            """
             INSERT INTO camas (codigo, id_habitacion, estado)
             VALUES (%s, %s, 'HABILITADA')
-        """, (codigo, id_habitacion))
+            """,
+            (codigo, id_habitacion),
+        )
         conexion.commit()
         return True, codigo
     except Error as error:
@@ -80,21 +91,27 @@ def cambiar_estado_cama(id_cama, nuevo_estado):
         return False, "No se pudo conectar con MySQL."
     try:
         cursor = conexion.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT COUNT(*)
             FROM ocupaciones
             WHERE id_cama = %s AND fecha_salida IS NULL
-        """, (id_cama,))
+            """,
+            (id_cama,),
+        )
         if cursor.fetchone()[0] > 0:
             return False, "No puedes cambiar una cama ocupada. Registra primero su salida."
 
         if nuevo_estado not in ("HABILITADA", "MANTENIMIENTO", "INACTIVA"):
             return False, "Estado de cama no válido."
 
-        cursor.execute("""
+        cursor.execute(
+            """
             UPDATE camas SET estado = %s
             WHERE id_cama = %s
-        """, (nuevo_estado, id_cama))
+            """,
+            (nuevo_estado, id_cama),
+        )
         conexion.commit()
         return True, None
     except Error as error:
@@ -126,13 +143,13 @@ def resumen_habitacion(id_habitacion):
              AND o.fecha_salida IS NULL
             WHERE c.id_habitacion = %s
         """, (id_habitacion,))
-        fila = cursor.fetchone()
+        resumen = cursor.fetchone()
         return True, {
-            "total": fila[0] or 0,
-            "disponibles": fila[1] or 0,
-            "ocupadas": fila[2] or 0,
-            "mantenimiento": fila[3] or 0,
-            "inactivas": fila[4] or 0,
+            "total": resumen[0] or 0,
+            "disponibles": resumen[1] or 0,
+            "ocupadas": resumen[2] or 0,
+            "mantenimiento": resumen[3] or 0,
+            "inactivas": resumen[4] or 0,
         }
     except Error as error:
         return False, str(error)

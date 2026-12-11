@@ -31,8 +31,8 @@ def _validar(nombre, categoria, unidad, raciones_por_unidad):
         raise ErrorNegocio("Seleccione una categoría válida.")
     if unidad not in UNIDADES:
         raise ErrorNegocio("Seleccione una unidad válida (kg, litros o unidades).")
-    ok, raciones = validar_cantidad(raciones_por_unidad, "Las raciones por unidad")
-    if not ok:
+    correcto, raciones = validar_cantidad(raciones_por_unidad, "Las raciones por unidad")
+    if not correcto:
         raise ErrorNegocio(raciones)
     return nombre, categoria, unidad, raciones
 
@@ -44,9 +44,18 @@ def listar_alimentos(cur, busqueda="", categoria=None):
     condicion = "AND categoria = %s" if categoria else ""
     parametros = (texto, texto) + ((categoria,) if categoria else ())
     cur.execute(
-        "SELECT id_alimento, codigo, nombre, categoria, unidad, raciones_por_unidad "
-        f"FROM alimentos WHERE (nombre LIKE %s OR codigo LIKE %s) {condicion} ORDER BY nombre",
-        parametros)
+        "SELECT id_alimento, "
+        "codigo, "
+        "nombre, "
+        "categoria, "
+        "unidad, "
+        "raciones_por_unidad "
+        "FROM alimentos "
+        "WHERE (nombre LIKE %s OR codigo LIKE %s) "
+        f"{condicion} "
+        "ORDER BY nombre",
+        parametros,
+    )
     return cur.fetchall()
 
 
@@ -54,20 +63,29 @@ def listar_alimentos(cur, busqueda="", categoria=None):
 def listar_categorias(cur):
     """Todas las categorias (la lista fija mas cualquier otra de la base), sin repetidas."""
     cur.execute("SELECT DISTINCT categoria FROM alimentos")
-    conocidas = {clave_texto(c) for c in CATEGORIAS}
-    extras = {}
+    categorias_conocidas = {clave_texto(categoria) for categoria in CATEGORIAS}
+    categorias_extra = {}
     for fila in cur.fetchall():
         categoria = normalizar_categoria(fila["categoria"] or "")
-        if categoria and clave_texto(categoria) not in conocidas:
-            extras[clave_texto(categoria)] = categoria
-    return list(CATEGORIAS) + sorted(extras.values())
+        clave = clave_texto(categoria)
+        if categoria and clave not in categorias_conocidas:
+            categorias_extra[clave] = categoria
+    return list(CATEGORIAS) + sorted(categorias_extra.values())
 
 
 @bd
 def obtener_alimento(cur, id_alimento):
     cur.execute(
-        "SELECT id_alimento, codigo, nombre, categoria, unidad, raciones_por_unidad "
-        "FROM alimentos WHERE id_alimento = %s", (id_alimento,))
+        "SELECT id_alimento, "
+        "codigo, "
+        "nombre, "
+        "categoria, "
+        "unidad, "
+        "raciones_por_unidad "
+        "FROM alimentos "
+        "WHERE id_alimento = %s",
+        (id_alimento,),
+    )
     fila = cur.fetchone()
     if fila is None:
         raise ErrorNegocio("No se encontró el alimento seleccionado.")
@@ -78,13 +96,20 @@ def obtener_alimento(cur, id_alimento):
 def crear_alimento(cur, nombre, categoria, unidad, raciones_por_unidad, usuario=None):
     exigir_admin(usuario, "modificar el catálogo de alimentos")
     nombre, categoria, unidad, raciones = _validar(nombre, categoria, unidad, raciones_por_unidad)
-    cur.execute("SELECT 1 FROM alimentos WHERE nombre = %s", (nombre,))
+    cur.execute(
+        "SELECT 1 "
+        "FROM alimentos "
+        "WHERE nombre = %s",
+        (nombre,),
+    )
     if cur.fetchone():
         raise ErrorNegocio("Ya existe un alimento con ese nombre.")
     codigo = siguiente_codigo(cur, "alimentos", "id_alimento", "ALI")
     cur.execute(
         "INSERT INTO alimentos (codigo, nombre, categoria, unidad, raciones_por_unidad) "
-        "VALUES (%s, %s, %s, %s, %s)", (codigo, nombre, categoria, unidad, raciones))
+        "VALUES (%s, %s, %s, %s, %s)",
+        (codigo, nombre, categoria, unidad, raciones),
+    )
     return codigo
 
 
@@ -92,12 +117,22 @@ def crear_alimento(cur, nombre, categoria, unidad, raciones_por_unidad, usuario=
 def actualizar_alimento(cur, id_alimento, nombre, categoria, unidad, raciones_por_unidad, usuario=None):
     exigir_admin(usuario, "modificar el catálogo de alimentos")
     nombre, categoria, unidad, raciones = _validar(nombre, categoria, unidad, raciones_por_unidad)
-    cur.execute("SELECT 1 FROM alimentos WHERE nombre = %s AND id_alimento <> %s",
-                (nombre, id_alimento))
+    cur.execute(
+        "SELECT 1 "
+        "FROM alimentos "
+        "WHERE nombre = %s "
+        "AND id_alimento <> %s",
+        (nombre, id_alimento),
+    )
     if cur.fetchone():
         raise ErrorNegocio("Ya existe otro alimento con ese nombre.")
     cur.execute(
-        "UPDATE alimentos SET nombre = %s, categoria = %s, unidad = %s, "
-        "raciones_por_unidad = %s WHERE id_alimento = %s",
-        (nombre, categoria, unidad, raciones, id_alimento))
+        "UPDATE alimentos "
+        "SET nombre = %s, "
+        "categoria = %s, "
+        "unidad = %s, "
+        "raciones_por_unidad = %s "
+        "WHERE id_alimento = %s",
+        (nombre, categoria, unidad, raciones, id_alimento),
+    )
     return None

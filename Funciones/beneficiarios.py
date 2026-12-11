@@ -59,11 +59,20 @@ def _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero
 def _documento_libre(cur, documento, excluir_id=None):
     """Comprueba de forma explicita que el documento no este ya registrado."""
     if excluir_id is None:
-        cur.execute("SELECT codigo, nombres, apellido_paterno FROM beneficiarios WHERE numero_documento = %s",
-                    (documento,))
+        cur.execute(
+            "SELECT codigo, nombres, apellido_paterno "
+            "FROM beneficiarios "
+            "WHERE numero_documento = %s",
+            (documento,),
+        )
     else:
-        cur.execute("SELECT codigo, nombres, apellido_paterno FROM beneficiarios "
-                    "WHERE numero_documento = %s AND id_beneficiario <> %s", (documento, excluir_id))
+        cur.execute(
+            "SELECT codigo, nombres, apellido_paterno "
+            "FROM beneficiarios "
+            "WHERE numero_documento = %s "
+            "AND id_beneficiario <> %s",
+            (documento, excluir_id),
+        )
     fila = cur.fetchone()
     if fila:
         raise ErrorNegocio(f"El documento {documento} ya está registrado "
@@ -78,9 +87,12 @@ def guardar_registro(cur, nombres, apellido_paterno, apellido_materno, tipo_docu
     _documento_libre(cur, datos[4])
     # El codigo se genera a partir del id (que es unico), asi dos registros simultaneos nunca repiten codigo.
     cur.execute(
-        "INSERT INTO beneficiarios (codigo, nombres, apellido_paterno, apellido_materno, tipo_documento, "
-        "numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", (f"TMP-{uuid.uuid4().hex[:12]}",) + datos)
+        "INSERT INTO beneficiarios ("
+        "codigo, nombres, apellido_paterno, apellido_materno, tipo_documento, "
+        "numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones"
+        ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (f"TMP-{uuid.uuid4().hex[:12]}",) + datos,
+    )
     id_beneficiario = cur.lastrowid
     codigo = f"BEN-{id_beneficiario:04d}"
     cur.execute("UPDATE beneficiarios SET codigo = %s WHERE id_beneficiario = %s", (codigo, id_beneficiario))
@@ -93,15 +105,30 @@ def actualizar_beneficiario(cur, id_beneficiario, nombres, apellido_paterno, ape
                             observaciones):
     datos = _validar(nombres, apellido_paterno, apellido_materno, tipo_documento, numero_documento,
                      fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones)
-    cur.execute("SELECT 1 FROM beneficiarios WHERE id_beneficiario = %s", (id_beneficiario,))
+    cur.execute(
+        "SELECT 1 "
+        "FROM beneficiarios "
+        "WHERE id_beneficiario = %s",
+        (id_beneficiario,),
+    )
     if cur.fetchone() is None:
         raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
     _documento_libre(cur, datos[4], excluir_id=id_beneficiario)
     cur.execute(
-        "UPDATE beneficiarios SET nombres = %s, apellido_paterno = %s, apellido_materno = %s, "
-        "tipo_documento = %s, numero_documento = %s, fecha_nacimiento = %s, tipo_beneficiario = %s, "
-        "telefono = %s, direccion = %s, observaciones = %s WHERE id_beneficiario = %s",
-        datos + (id_beneficiario,))
+        "UPDATE beneficiarios "
+        "SET nombres = %s, "
+        "apellido_paterno = %s, "
+        "apellido_materno = %s, "
+        "tipo_documento = %s, "
+        "numero_documento = %s, "
+        "fecha_nacimiento = %s, "
+        "tipo_beneficiario = %s, "
+        "telefono = %s, "
+        "direccion = %s, "
+        "observaciones = %s "
+        "WHERE id_beneficiario = %s",
+        datos + (id_beneficiario,),
+    )
     return None
 
 
@@ -112,53 +139,123 @@ def obtener_beneficiarios(cur, busqueda="", estado="ACTIVO"):
     condicion = "AND estado = %s" if estado else ""
     parametros = (texto,) * 5 + ((estado,) if estado else ())
     cur.execute(
-        "SELECT id_beneficiario, codigo, CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno) AS nombre, "
-        "numero_documento, estado FROM beneficiarios "
-        "WHERE (nombres LIKE %s OR apellido_paterno LIKE %s OR apellido_materno LIKE %s "
-        f"OR numero_documento LIKE %s OR codigo LIKE %s) {condicion} ORDER BY id_beneficiario DESC", parametros)
-    return [(f["id_beneficiario"], f["codigo"], f["nombre"], f["numero_documento"], f["estado"])
-            for f in cur.fetchall()]
+        "SELECT id_beneficiario, "
+        "codigo, "
+        "CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno) AS nombre, "
+        "numero_documento, "
+        "estado "
+        "FROM beneficiarios "
+        "WHERE (nombres LIKE %s "
+        "OR apellido_paterno LIKE %s "
+        "OR apellido_materno LIKE %s "
+        "OR numero_documento LIKE %s "
+        f"OR codigo LIKE %s) {condicion} "
+        "ORDER BY id_beneficiario DESC",
+        parametros,
+    )
+    return [
+        (
+            beneficiario["id_beneficiario"],
+            beneficiario["codigo"],
+            beneficiario["nombre"],
+            beneficiario["numero_documento"],
+            beneficiario["estado"],
+        )
+        for beneficiario in cur.fetchall()
+    ]
 
 
 @bd
 def obtener_beneficiario(cur, id_beneficiario):
     cur.execute(
-        "SELECT id_beneficiario, codigo, nombres, apellido_paterno, apellido_materno, tipo_documento, "
-        "numero_documento, fecha_nacimiento, tipo_beneficiario, telefono, direccion, observaciones "
-        "FROM beneficiarios WHERE id_beneficiario = %s", (id_beneficiario,))
-    f = cur.fetchone()
-    if f is None:
+        "SELECT id_beneficiario, "
+        "codigo, "
+        "nombres, "
+        "apellido_paterno, "
+        "apellido_materno, "
+        "tipo_documento, "
+        "numero_documento, "
+        "fecha_nacimiento, "
+        "tipo_beneficiario, "
+        "telefono, "
+        "direccion, "
+        "observaciones "
+        "FROM beneficiarios "
+        "WHERE id_beneficiario = %s",
+        (id_beneficiario,),
+    )
+    beneficiario = cur.fetchone()
+    if beneficiario is None:
         raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
-    return (f["id_beneficiario"], f["codigo"], f["nombres"], f["apellido_paterno"], f["apellido_materno"],
-            f["tipo_documento"], f["numero_documento"], f["fecha_nacimiento"], f["tipo_beneficiario"],
-            f["telefono"], f["direccion"], f["observaciones"])
+    return (
+        beneficiario["id_beneficiario"],
+        beneficiario["codigo"],
+        beneficiario["nombres"],
+        beneficiario["apellido_paterno"],
+        beneficiario["apellido_materno"],
+        beneficiario["tipo_documento"],
+        beneficiario["numero_documento"],
+        beneficiario["fecha_nacimiento"],
+        beneficiario["tipo_beneficiario"],
+        beneficiario["telefono"],
+        beneficiario["direccion"],
+        beneficiario["observaciones"],
+    )
 
 
 @bd
 def retirar_beneficiario(cur, id_beneficiario, usuario=None):
     """Baja logica: no se borra nada y se conserva todo el historial."""
     exigir_admin(usuario, "retirar beneficiarios")
-    cur.execute("SELECT estado FROM beneficiarios WHERE id_beneficiario = %s FOR UPDATE", (id_beneficiario,))
+    cur.execute(
+        "SELECT estado "
+        "FROM beneficiarios "
+        "WHERE id_beneficiario = %s "
+        "FOR UPDATE",
+        (id_beneficiario,),
+    )
     fila = cur.fetchone()
     if fila is None:
         raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
     if fila["estado"] == "RETIRADO":
         raise ErrorNegocio("El beneficiario ya está retirado.")
-    cur.execute("SELECT 1 FROM ocupaciones WHERE id_beneficiario = %s AND fecha_salida IS NULL", (id_beneficiario,))
+    cur.execute(
+        "SELECT 1 "
+        "FROM ocupaciones "
+        "WHERE id_beneficiario = %s "
+        "AND fecha_salida IS NULL",
+        (id_beneficiario,),
+    )
     if cur.fetchone():
         raise ErrorNegocio("No se puede retirar: tiene una cama asignada. Registre primero su salida.")
-    cur.execute("UPDATE beneficiarios SET estado = 'RETIRADO' WHERE id_beneficiario = %s", (id_beneficiario,))
+    cur.execute(
+        "UPDATE beneficiarios "
+        "SET estado = 'RETIRADO' "
+        "WHERE id_beneficiario = %s",
+        (id_beneficiario,),
+    )
     return None
 
 
 @bd
 def reactivar_beneficiario(cur, id_beneficiario, usuario=None):
     exigir_admin(usuario, "reactivar beneficiarios")
-    cur.execute("SELECT estado FROM beneficiarios WHERE id_beneficiario = %s FOR UPDATE", (id_beneficiario,))
+    cur.execute(
+        "SELECT estado "
+        "FROM beneficiarios "
+        "WHERE id_beneficiario = %s "
+        "FOR UPDATE",
+        (id_beneficiario,),
+    )
     fila = cur.fetchone()
     if fila is None:
         raise ErrorNegocio("No se encontró el beneficiario seleccionado.")
     if fila["estado"] == "ACTIVO":
         raise ErrorNegocio("El beneficiario ya está activo.")
-    cur.execute("UPDATE beneficiarios SET estado = 'ACTIVO' WHERE id_beneficiario = %s", (id_beneficiario,))
+    cur.execute(
+        "UPDATE beneficiarios "
+        "SET estado = 'ACTIVO' "
+        "WHERE id_beneficiario = %s",
+        (id_beneficiario,),
+    )
     return None

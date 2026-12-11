@@ -1,9 +1,15 @@
-from datetime import datetime
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from Funciones.beneficiarios import ESTADOS_FILTRO
+from Funciones.beneficiarios import (
+    ESTADOS_FILTRO,
+    actualizar_beneficiario,
+    guardar_registro,
+    obtener_beneficiario,
+    obtener_beneficiarios,
+    reactivar_beneficiario,
+    retirar_beneficiario,
+)
 from Funciones.permisos import es_admin
 from Funciones.validaciones import (validar_documento, validar_fecha_nacimiento, validar_nombre,
                                     validar_telefono, validar_texto_libre)
@@ -13,15 +19,7 @@ from Vistas.componentes import (
     crear_campo_fecha,
 )
 
-# Importa las funciones necesarias para que la vista trabaje con MySQL
-from Funciones.beneficiarios import (
-    actualizar_beneficiario,
-    guardar_registro,
-    obtener_beneficiario,
-    obtener_beneficiarios,
-    reactivar_beneficiario,
-    retirar_beneficiario,
-)
+TIPO_BENEFICIARIO = "ALOJADO"
 
 
 # Pantalla de beneficiarios dentro de la aplicacion principal
@@ -30,8 +28,10 @@ class Beneficiarios(tk.Frame):
         super().__init__(padre, bg="white")
         self.controlador = controlador
 
-        # Guarda el id cuando se esta editando un beneficiario
-        self.beneficiario_editando = {"id": None}
+        self.id_beneficiario_editando = None
+        # El tipo se fija en altas; al editar se conservan el valor guardado y la dirección.
+        self.tipo_beneficiario = TIPO_BENEFICIARIO
+        self.direccion = ""
 
         # Contenedor general de las dos mitades de la pantalla
         contenido = tk.Frame(self, bg="white", padx=30, pady=25)
@@ -71,6 +71,7 @@ class Beneficiarios(tk.Frame):
             fg="#555555"
         ).grid(row=0, column=1, sticky="e", pady=(0, 25))
 
+        # Identificación y nombre.
         tk.Label(self.formulario, text="Código", bg="white").grid(
             row=1, column=0, sticky="w", padx=(0, 15)
         )
@@ -104,6 +105,7 @@ class Beneficiarios(tk.Frame):
             row=4, column=1, sticky="ew", pady=(5, 15)
         )
 
+        # Documento de identidad.
         tk.Label(self.formulario, text="Tipo de documento*", bg="white").grid(
             row=5, column=0, sticky="w", padx=(0, 15)
         )
@@ -128,6 +130,7 @@ class Beneficiarios(tk.Frame):
             row=6, column=1, sticky="ew", pady=(5, 15)
         )
 
+        # Datos opcionales de contacto.
         tk.Label(
             self.formulario,
             text="Fecha de nacimiento (dd/mm/aaaa)",
@@ -143,18 +146,7 @@ class Beneficiarios(tk.Frame):
         self.telefono = tk.Entry(self.formulario)
         self.telefono.grid(row=8, column=1, sticky="ew", pady=(5, 15))
 
-        # Solo se registran personas ALOJADAS: los externos (servicios anonimos del comedor)
-        # ya no se registran aqui, se cuentan en la pantalla de Raciones.
-        # El campo se mantiene OCULTO (no se dibuja) para no cambiar el resto del codigo.
-        self.tipo_beneficiario = ttk.Combobox(
-            self.formulario,
-            values=("ALOJADO",),
-            state="readonly"
-        )
-        self.tipo_beneficiario.set("ALOJADO")
-        # La direccion queda fuera del formulario actual porque no es obligatoria
-        self.direccion = tk.Entry(self.formulario)
-
+        # Observaciones y acciones del formulario.
         tk.Label(self.formulario, text="Observaciones", bg="white").grid(
             row=11, column=0, columnspan=2, sticky="w"
         )
@@ -296,29 +288,30 @@ class Beneficiarios(tk.Frame):
         else:
             self.master.destroy()
 
-    # Obtiene el contenido actual de todas las cajas del formulario
+    # Las claves coinciden con los argumentos de las funciones de guardado.
     def obtener_datos_formulario(self):
-        return (
-            self.nombres.get().strip(),
-            self.apellido_paterno.get().strip(),
-            self.apellido_materno.get().strip(),
-            self.tipo_documento.get().strip(),
-            self.numero_documento.get().strip(),
-            self.fecha_nacimiento.get().strip(),
-            self.tipo_beneficiario.get().strip(),
-            self.telefono.get().strip(),
-            self.direccion.get().strip(),
-            self.observaciones.get("1.0", tk.END).strip()
-        )
+        return {
+            "nombres": self.nombres.get().strip(),
+            "apellido_paterno": self.apellido_paterno.get().strip(),
+            "apellido_materno": self.apellido_materno.get().strip(),
+            "tipo_documento": self.tipo_documento.get().strip(),
+            "numero_documento": self.numero_documento.get().strip(),
+            "fecha_nacimiento": self.fecha_nacimiento.get().strip(),
+            "tipo_beneficiario": self.tipo_beneficiario,
+            "telefono": self.telefono.get().strip(),
+            "direccion": self.direccion,
+            "observaciones": self.observaciones.get("1.0", tk.END).strip(),
+        }
 
-    # Valida los campos principales necesarios para prestar el servicio
+    # Valida los campos principales necesarios para prestar el servicio.
     def formulario_valido(self, datos):
-        return (
-            bool(datos[0])
-            and bool(datos[1])
-            and bool(datos[4])
-            and bool(datos[6])
+        campos_requeridos = (
+            "nombres",
+            "apellido_paterno",
+            "numero_documento",
+            "tipo_beneficiario",
         )
+        return all(datos[campo] for campo in campos_requeridos)
 
     # Limpia el formulario y lo prepara para un nuevo registro
     def limpiar_formulario(self):
@@ -328,7 +321,6 @@ class Beneficiarios(tk.Frame):
             self.apellido_materno,
             self.numero_documento,
             self.telefono,
-            self.direccion
         ):
             campo.delete(0, tk.END)
 
@@ -337,10 +329,11 @@ class Beneficiarios(tk.Frame):
         self.codigo.insert(0, "Se genera al guardar")
         self.codigo.config(state="readonly")
         self.tipo_documento.set("Carnet de identidad")
-        self.tipo_beneficiario.set("ALOJADO")
+        self.tipo_beneficiario = TIPO_BENEFICIARIO
+        self.direccion = ""
         self.fecha_nacimiento.delete(0, tk.END)
         self.observaciones.delete("1.0", tk.END)
-        self.beneficiario_editando["id"] = None
+        self.id_beneficiario_editando = None
         self.boton_guardar.config(text="Guardar")
 
     # Consulta la base y actualiza las filas visibles de la tabla
@@ -404,7 +397,7 @@ class Beneficiarios(tk.Frame):
         ) = resultado
 
         self.limpiar_formulario()
-        self.beneficiario_editando["id"] = id_beneficiario
+        self.id_beneficiario_editando = id_beneficiario
         self.codigo.config(state="normal")
         self.codigo.insert(0, valor_codigo)
         self.codigo.config(state="readonly")
@@ -413,7 +406,7 @@ class Beneficiarios(tk.Frame):
         self.apellido_materno.insert(0, valor_apellido_materno or "")
         self.tipo_documento.set(valor_tipo_documento)
         self.numero_documento.insert(0, valor_numero_documento)
-        self.tipo_beneficiario.set(valor_tipo_beneficiario)
+        self.tipo_beneficiario = valor_tipo_beneficiario
         self.fecha_nacimiento.delete(0, tk.END)
         self.fecha_nacimiento.insert(
             0,
@@ -422,7 +415,7 @@ class Beneficiarios(tk.Frame):
             else ""
         )
         self.telefono.insert(0, valor_telefono or "")
-        self.direccion.insert(0, valor_direccion or "")
+        self.direccion = valor_direccion or ""
         self.observaciones.insert("1.0", valor_observaciones or "")
         self.boton_guardar.config(text="Actualizar")
 
@@ -477,7 +470,7 @@ class Beneficiarios(tk.Frame):
         else:
             messagebox.showerror("Error", error)
 
-    # Guarda un registro nuevo o actualiza el registro en edicion
+    # Guarda un registro nuevo o actualiza el que ya esta en edicion.
     def guardar_desde_formulario(self):
         datos = self.obtener_datos_formulario()
 
@@ -488,57 +481,57 @@ class Beneficiarios(tk.Frame):
             )
             return
 
-        documento_ok, documento = validar_documento(datos[3], datos[4])
+        documento_ok, documento = validar_documento(
+            datos["tipo_documento"],
+            datos["numero_documento"],
+        )
         if not documento_ok:
             messagebox.showwarning("Documento inválido", documento)
             return
-        datos = datos[:4] + (documento,) + datos[5:]
+        datos["numero_documento"] = documento
 
-        # Validaciones de texto (la funcion de negocio las repite): nombres, telefono, direccion, observaciones
-        for indice, campo, obligatorio, maximo in (
-            (0, "Los nombres", True, 80),
-            (1, "El apellido paterno", True, 60),
-            (2, "El apellido materno", False, 60),
+        # La vista valida para mostrar mensajes claros; la función de negocio vuelve a proteger el guardado.
+        for clave, campo, obligatorio, maximo in (
+            ("nombres", "Los nombres", True, 80),
+            ("apellido_paterno", "El apellido paterno", True, 60),
+            ("apellido_materno", "El apellido materno", False, 60),
         ):
-            texto_ok, texto = validar_nombre(datos[indice], campo, obligatorio, maximo)
+            texto_ok, texto = validar_nombre(datos[clave], campo, obligatorio, maximo)
             if not texto_ok:
                 messagebox.showwarning("Dato inválido", texto)
                 return
-            datos = datos[:indice] + (texto,) + datos[indice + 1:]
-        telefono_ok, telefono = validar_telefono(datos[7])
+            datos[clave] = texto
+
+        telefono_ok, telefono = validar_telefono(datos["telefono"])
         if not telefono_ok:
             messagebox.showwarning("Teléfono inválido", telefono)
             return
-        datos = datos[:7] + (telefono,) + datos[8:]
-        for indice, campo in ((8, "La dirección"), (9, "Las observaciones")):
-            texto_ok, texto = validar_texto_libre(datos[indice], campo, 200)
+        datos["telefono"] = telefono
+
+        for clave, campo in (
+            ("direccion", "La dirección"),
+            ("observaciones", "Las observaciones"),
+        ):
+            texto_ok, texto = validar_texto_libre(datos[clave], campo, 200)
             if not texto_ok:
                 messagebox.showwarning("Dato inválido", texto)
                 return
-            datos = datos[:indice] + (texto,) + datos[indice + 1:]
+            datos[clave] = texto
 
-        if datos[7] and (not datos[7].isdigit() or len(datos[7]) < 7):
-            messagebox.showwarning(
-                "Teléfono inválido",
-                "Ingresa un teléfono con al menos 7 números."
-            )
-            return
-
-        fecha_ok, fecha = validar_fecha_nacimiento(datos[5])
+        fecha_ok, fecha = validar_fecha_nacimiento(datos["fecha_nacimiento"])
         if not fecha_ok:
             messagebox.showwarning("Fecha inválida", fecha)
             return
+        datos["fecha_nacimiento"] = fecha
 
-        datos = datos[:5] + (fecha,) + datos[6:]
-
-        era_edicion = self.beneficiario_editando["id"] is not None
-
-        if self.beneficiario_editando["id"] is None:
-            guardado, error = guardar_registro(*datos)
+        id_beneficiario = self.id_beneficiario_editando
+        era_edicion = id_beneficiario is not None
+        if id_beneficiario is None:
+            guardado, error = guardar_registro(**datos)
         else:
             guardado, error = actualizar_beneficiario(
-                self.beneficiario_editando["id"],
-                *datos
+                id_beneficiario,
+                **datos,
             )
 
         if guardado:

@@ -34,7 +34,7 @@ class Reportes(tk.Frame):
     def __init__(self, padre, controlador):
         super().__init__(padre, bg="white")
         self.controlador = controlador
-        self.ultimo = None            # (columnas, filas) del ultimo reporte generado
+        self.ultimo_reporte = None    # (columnas, filas) del último reporte generado
 
         marco = tk.Frame(self, bg="white", padx=30, pady=20)
         marco.pack(fill="both", expand=True)
@@ -117,8 +117,8 @@ class Reportes(tk.Frame):
 
     # ---------- generar ----------
     def generar(self):
-        tipo = self.tipo.get()
-        if tipo in FUNCIONES_CON_FECHAS:
+        tipo_reporte = self.tipo.get()
+        if tipo_reporte in FUNCIONES_CON_FECHAS:
             rango = self.leer_rango()
             if rango is None:
                 return
@@ -128,16 +128,21 @@ class Reportes(tk.Frame):
                     campo.delete(0, tk.END)
                     campo.insert(0, fecha_a_texto(valor))
                     campo.config(state="disabled")
-            correcto, datos = FUNCIONES_CON_FECHAS[tipo](*rango, usuario=self.controlador.usuario)
+            correcto, reporte = FUNCIONES_CON_FECHAS[tipo_reporte](
+                *rango,
+                usuario=self.controlador.usuario,
+            )
         else:
-            correcto, datos = reportes.reporte_inventario(usuario=self.controlador.usuario)
+            correcto, reporte = reportes.reporte_inventario(
+                usuario=self.controlador.usuario
+            )
         if not correcto:
-            messagebox.showerror("Error", datos)
+            messagebox.showerror("Error", reporte)
             return
-        self.ultimo = (datos["columnas"], datos["filas"])
-        self.mostrar_indicadores(datos["indicadores"])
-        self.mostrar_tabla(datos["columnas"], datos["filas"])
-        self.dibujar_grafica(datos["grafica"])
+        self.ultimo_reporte = (reporte["columnas"], reporte["filas"])
+        self.mostrar_indicadores(reporte["indicadores"])
+        self.mostrar_tabla(reporte["columnas"], reporte["filas"])
+        self.dibujar_grafica(reporte["grafica"])
 
     def mostrar_indicadores(self, indicadores):
         for w in self.marco_indicadores.winfo_children():
@@ -154,17 +159,17 @@ class Reportes(tk.Frame):
             self.tabla.heading(c, text=c)
             self.tabla.column(c, width=ancho, anchor="w")
         vaciar_tabla(self.tabla)
-        for i, fila in enumerate(filas):
-            self.tabla.insert("", tk.END, iid=str(i), values=fila)
+        for indice, fila in enumerate(filas):
+            self.tabla.insert("", tk.END, iid=str(indice), values=fila)
 
-    def dibujar_grafica(self, g):
+    def dibujar_grafica(self, grafica):
         for w in self.marco_grafica.winfo_children():
             w.destroy()
         if not HAY_MATPLOTLIB:
             tk.Label(self.marco_grafica, bg="white", justify="center",
                      text="Para ver la gráfica instale Matplotlib:\npip install matplotlib").pack(expand=True)
             return
-        if not g["x"]:
+        if not grafica["x"]:
             tk.Label(self.marco_grafica, text="No hay datos para graficar en este periodo.", bg="white").pack(expand=True)
             return
         figura = Figure(figsize=(6.4, 3.3), dpi=100)
@@ -177,29 +182,44 @@ class Reportes(tk.Frame):
         ejes.spines["right"].set_visible(False)
         ejes.spines["left"].set_color("#D5E0DB")
         ejes.spines["bottom"].set_color("#D5E0DB")
-        x = list(range(len(g["x"])))
-        series = g["series"]
+        posiciones_x = list(range(len(grafica["x"])))
+        series_grafica = grafica["series"]
         colores_series = [
-            TONOS[indice % len(TONOS)] for indice in range(len(series))
+            TONOS[indice % len(TONOS)] for indice in range(len(series_grafica))
         ]
-        if g["tipo"] == "lineas":
-            for i, (nombre, valores) in enumerate(series.items()):
-                ejes.plot(x, valores, marker=MARCADORES[i % len(MARCADORES)],
-                          color=colores_series[i], label=nombre)
+        if grafica["tipo"] == "lineas":
+            for indice, (nombre, valores) in enumerate(series_grafica.items()):
+                ejes.plot(
+                    posiciones_x,
+                    valores,
+                    marker=MARCADORES[indice % len(MARCADORES)],
+                    color=colores_series[indice],
+                    label=nombre,
+                )
         else:
-            ancho = 0.8 / len(series)
-            for i, (nombre, valores) in enumerate(series.items()):
-                ejes.bar([p - 0.4 + ancho * (i + 0.5) for p in x], valores, width=ancho,
-                         color=(
-                             [TONOS[indice % len(TONOS)] for indice in range(len(x))]
-                             if len(series) == 1 else colores_series[i]
-                         ),
-                         label=nombre)
-        ejes.set_xticks(x)
-        ejes.set_xticklabels(g["x"], rotation=30, ha="right", fontsize=8)
-        ejes.set_title(g["titulo"], fontsize=10)
-        ejes.set_ylabel(g["y"], fontsize=9)
-        if len(series) > 1:
+            ancho = 0.8 / len(series_grafica)
+            for indice, (nombre, valores) in enumerate(series_grafica.items()):
+                posiciones_barras = [
+                    posicion - 0.4 + ancho * (indice + 0.5)
+                    for posicion in posiciones_x
+                ]
+                colores_barras = (
+                    [TONOS[posicion % len(TONOS)] for posicion in posiciones_x]
+                    if len(series_grafica) == 1
+                    else colores_series[indice]
+                )
+                ejes.bar(
+                    posiciones_barras,
+                    valores,
+                    width=ancho,
+                    color=colores_barras,
+                    label=nombre,
+                )
+        ejes.set_xticks(posiciones_x)
+        ejes.set_xticklabels(grafica["x"], rotation=30, ha="right", fontsize=8)
+        ejes.set_title(grafica["titulo"], fontsize=10)
+        ejes.set_ylabel(grafica["y"], fontsize=9)
+        if len(series_grafica) > 1:
             ejes.legend(fontsize=8)
         figura.tight_layout()
         lienzo = FigureCanvasTkAgg(figura, master=self.marco_grafica)
@@ -208,7 +228,7 @@ class Reportes(tk.Frame):
 
     # ---------- exportar ----------
     def exportar(self):
-        if self.ultimo is None or not self.ultimo[1]:
+        if self.ultimo_reporte is None or not self.ultimo_reporte[1]:
             messagebox.showwarning("Sin datos", "Primero genere un reporte con datos.")
             return
         ruta = filedialog.asksaveasfilename(
@@ -216,7 +236,11 @@ class Reportes(tk.Frame):
             initialfile=f"reporte_{date.today():%Y%m%d}.csv")
         if not ruta:
             return
-        correcto, resultado = reportes.exportar_csv(self.ultimo[0], self.ultimo[1], ruta)
+        correcto, resultado = reportes.exportar_csv(
+            self.ultimo_reporte[0],
+            self.ultimo_reporte[1],
+            ruta,
+        )
         if correcto:
             messagebox.showinfo("Éxito", f"Archivo exportado:\n{resultado}")
         else:
