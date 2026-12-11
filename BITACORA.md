@@ -215,3 +215,4 @@ Los permisos y validaciones ahora se aplican en la lógica, no solo en pantalla.
 - **Permisos:** Se nombran explícitamente los roles guardados en la base (`ROL_ADMINISTRADOR` y `ROL_ENCARGADO`); el mapeo visible y las restricciones no cambian.
 - **Verificación:** Los módulos modificados compilan; las salidas de Reportes, las consultas de Donantes y el mapeo de roles se compararon con su comportamiento anterior mediante datos simulados.
 - **Limpieza:** Se eliminó `Vistas/comedores.py`, que estaba vacío y no tenía imports ni referencias en el código.
+- **Rediseño** Se rediseño la pantalla de login en dos columnas con el logo de REMAR y se agrego una opcion para poder ver y ocultar la contraseña.
