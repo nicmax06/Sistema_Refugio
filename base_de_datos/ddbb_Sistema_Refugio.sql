@@ -393,8 +393,3 @@ INSERT INTO comedores (
     NULL,
     1
 );
-
--- Los usuarios se vinculan al albergue principal (id_albergue=1) por defecto.
--- No se insertan beneficiarios ni alimentos de demostracion.
--- El administrador se crea con crear_admin.py.
--- Los datos de prueba, si se necesitan, deben cargarse por separado.
